@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2035"/><stop offset="1" stop-color="#3e0d19"/></linearGradient>
+    <linearGradient id="wine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8324d"/><stop offset="1" stop-color="#6d1a2e"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f2bd62" stop-opacity=".45"/><stop offset="1" stop-color="#f2bd62" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="150" r="120" fill="url(#glow)"/>
+  <path d="M256 92l11 32h34l-27 20 10 32-28-20-28 20 10-32-27-20h34z" fill="#f2bd62"/>
+  <path d="M0 400C110 350 220 372 300 392C380 412 450 380 512 370V512H0Z" fill="#1f5240"/>
+  <path d="M0 440C120 410 260 430 512 418V512H0Z" fill="#163d30"/>
+  <g stroke="#2f6b54" stroke-width="5" opacity=".9">
+    <path d="M60 512L120 392"/><path d="M130 512L180 384"/><path d="M200 512L236 388"/><path d="M270 512L290 396"/><path d="M340 512L346 404"/><path d="M410 512L398 400"/><path d="M480 512L450 386"/>
+  </g>
+  <path d="M206 196h100q2 84-50 96q-52-12-50-96z" fill="#f6efe6"/>
+  <path d="M210 232h92q-4 52-46 60q-42-8-46-60z" fill="url(#wine)"/>
+  <rect x="249" y="290" width="14" height="74" rx="4" fill="#f6efe6"/>
+  <rect x="214" y="358" width="84" height="14" rx="7" fill="#f6efe6"/>
+  <path d="M222 214q6-10 14-12" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/>
+</svg>
