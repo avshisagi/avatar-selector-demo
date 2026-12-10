@@ -379,6 +379,10 @@ body.locked .backchip{display:none}
 .lb-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
 .lb-kv dt{font-weight:800}.lb-kv dd{margin:0}
 .lb-jr{display:grid;gap:8px;justify-items:start}.lb-jr .jr-grid{width:100%}
+.live{margin:8px 0 0;padding:6px 10px;border-radius:10px;background:var(--candle-soft);color:var(--ink);font-size:.92rem;line-height:1.45}
+.live .note{font-size:.85rem}
+#push-card,#push-today{display:grid;gap:10px}
+#push-card[hidden],#push-today[hidden]{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:40;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -400,6 +404,7 @@ body.locked .backchip{display:none}
   <div class="hero" id="hero"></div>
   <div class="card" id="who-card"></div>
   <div class="card" id="next-card"></div>
+  <div class="card" id="push-today" hidden></div>
   <div class="card" id="jr-today" hidden></div>
   <div class="card" id="pre-card" hidden></div>
   <div class="card" id="install-card" hidden>
@@ -544,6 +549,8 @@ body.locked .backchip{display:none}
 
 <section class="view" id="v-tools" data-view="tools" hidden>
   <div><h2 class="v">ארגז כלים</h2><p class="lede">כל מה שצריך בדרך. הכול נשמר בטלפון שלך.</p></div>
+
+  <div class="card" id="push-card" hidden></div>
 
   <div class="card" style="display:grid;gap:12px">
     <div class="row sp"><h3>קופה משותפת</h3><span class="note" id="me-note"></span></div>
@@ -1317,7 +1324,7 @@ function renderToday(){
   if(next&&ti>=0&&ti<DAYS.length){const pl=next.p&&byKey("place:"+next.p);
     nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):(()=>{const f=/LH69|טיס|נחית|שדה התעופה|צ׳ק-אין|רכב|Europcar|דלק/.test(next.h+" "+(next.d||""))?PLANE_IMG:(firstP?PHOTO["place:"+firstP.p]:null);
       return '<div class="ill'+(f?" hp":"")+'" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+(f?phImg(f,500):"")+'</div>'})())+
-      '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3><button class="tl-t" type="button" data-pd="'+esc(next.id)+'">'+esc(next.h)+'<span class="go" aria-hidden="true">‹</span></button></h3>'+
+      '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3><button class="tl-t" type="button" data-pd="'+esc(next.id)+'">'+esc(next.h)+'<span class="go" aria-hidden="true">‹</span></button></h3>'+liveFor(d.date)+
       '<div class="row" style="margin-top:6px"><a class="btn sm" href="#plan">שינוי בתוכנית</a>'+(pl?'<a class="btn sm primary" target="_blank" rel="noopener" href="'+waze(pl.q)+'">נווט</a>':"")+'</div></div></div>'}
   else nc.hidden=true;
 
@@ -1467,7 +1474,7 @@ $("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li>
   '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
 
 /* ---------- updates: every installed copy checks version.json ---------- */
-const APP_VERSION="1.4";
+const APP_VERSION="1.5";
 $("#ver-no").textContent="גרסה "+APP_VERSION;
 const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
 function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
@@ -1476,6 +1483,7 @@ async function checkUpdate(manual){
   if(!onPages){if(manual)toast("בדיקת עדכונים עובדת באפליקציה המותקנת");return}
   if(!manual&&Date.now()-lastChk<30000)return;lastChk=Date.now();
   try{const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw new Error("http "+res.status);const j=await res.json();
+    if(j&&typeof j.push==="string"&&/^https:\/\/[\w.-]+(\/[\w.-]*)*$/.test(j.push)&&j.push.replace(/\/+$/,"")!==S.get("pushApi","")){S.set("pushApi",j.push.replace(/\/+$/,""));liveCache={t:0,d:null};renderCurrent();pushSync()}
     if(j&&isNewer(j.version,APP_VERSION)){$("#upd-t").textContent="יש גרסה חדשה ("+j.version+")";$("#upd-n").textContent=(j.notes||"")+" הנתונים שלכם נשמרים.";$("#upd").hidden=false}
     else if(manual)toast("יש לכם את הגרסה האחרונה ("+APP_VERSION+")")}
   catch(e){if(manual)toast("אין חיבור לאינטרנט כרגע")}}
@@ -1971,6 +1979,7 @@ function openInfo(di,it){const k=itemKind(it),W=(q,l)=>'<a class="btn primary" t
   let img=null,ill="town",sub="",body="",acts="";
   if(k==="flight"||k==="airport"){const fm=(it.h+" "+(it.d||"")).match(/LH\s?\d{3}/),fn=fm?fm[0].replace(/\s/,""):(k==="airport"?"LH694":"LH695"),F=FLIGHTS[fn];img=PLANE_IMG;ill="plane";
     sub=fn+(F?" · "+F.date+" · המראה "+F.dep+", נחיתה "+F.arr:"");
+    if(pushApi())body+='<p class="live" data-live="'+fn+'" hidden></p>';
     if(F)body+='<dl class="lb-kv"><dt>המראה</dt><dd>'+F.dep+' · '+esc(F.from)+'</dd><dt>נחיתה</dt><dd>'+F.arr+' · '+esc(F.to)+'</dd></dl><b>מה עושים בשדה</b><ol class="lb-steps">'+F.steps.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>';
     const pnr=privV("pnr");if(pnr)body+='<p style="margin:0"><b>קוד ההזמנה:</b> <span class="de">'+esc(pnr)+'</span></p>';
     acts='<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/search?q='+fn+'+flight+status">סטטוס הטיסה עכשיו ↗</a>'+(F?'<a class="btn" target="_blank" rel="noopener" href="'+waze(F.depQ)+'">Waze לטרמינל</a>':'')+(pnr?'<button class="btn" type="button" data-copy-pnr>העתקת הקוד</button>':'')+'<button class="btn" type="button" data-go="#stay" data-anchor="st-flights">הטיסות בהזמנות</button>'}
@@ -1987,7 +1996,7 @@ function openInfo(di,it){const k=itemKind(it),W=(q,l)=>'<a class="btn primary" t
   $("#lb-acts").innerHTML=acts+momentBtn(di,it);
   $("#lb-count").textContent="";$("#lb-nav").hidden=true;
   $("#lb-credit").innerHTML=img?'צילום להמחשה: <a target="_blank" rel="noopener" href="'+esc(FPAGE(img))+'">ויקישיתוף</a>':"";
-  lbTok++;const was=!$("#lb").hidden;$("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();if(!was)ovPush();jrHydrate($("#lb-body"))}
+  lbTok++;const was=!$("#lb").hidden;$("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();if(!was)ovPush();jrHydrate($("#lb-body"));fillLive($("#lb-body"))}
 document.addEventListener("click",e=>{const pd=e.target.closest("[data-pd]");if(pd){e.preventDefault();openItem(pd.getAttribute("data-pd"));return}
   const go=e.target.closest("[data-go]");if(go){goWithReturn(go.getAttribute("data-go"),lbItem,go.getAttribute("data-anchor"));return}
   const gj=e.target.closest("[data-gojr]");if(gj){jDay=+gj.getAttribute("data-gojr");goWithReturn("#journal",lbItem);return}
@@ -2013,13 +2022,106 @@ function afterNav(){const v=cur();if(returnTo&&returnTo.view===v){flashId=return
 function renderBackChip(){const b=$("#backchip"),show=!!(returnTo&&returnTo.view!==cur());b.hidden=!show;if(show)b.textContent="→ "+VIEW_BACK[returnTo.view]}
 
 
+/* ---------- flight alerts: live flight status + push notifications ---------- */
+/* The server (Cloudflare Worker, see worker.js and setup.html) pulls live data from a central flight service
+   and sends notifications. Its address comes from PUSH_API, or from version.json ("push"), so it can be
+   switched on for every phone without a new version. */
+const PUSH_API="";
+const pushApi=()=>(PUSH_API||S.get("pushApi","")).replace(/\/+$/,"");
+const PUSH_FLIGHTS=[{f:"LH695",date:"2026-12-10",label:"הטיסה לפרנקפורט"},{f:"LH694",date:"2026-12-13",label:"הטיסה הביתה"}];
+const PUSH_REM=[
+  {id:"checkin",at:"2026-12-12T14:10:00Z",title:"הצ׳ק-אין לטיסה הביתה פתוח",body:"מחר ב-14:10. בוחרים ארבעה מושבים צמודים באפליקציה של לופטהנזה. מי שקנה יין מוסיף מזוודה ב-Manage booking.",url:"#stay"},
+  {id:"leave",at:"2026-12-13T07:30:00Z",title:"בעוד חצי שעה יוצאים לשדה",body:"יציאה מהדירה ב-09:00, הצ׳ק-אאוט עד 11:00. {LH694}",url:"#today"},
+  {id:"fuel",at:"2026-12-13T09:00:00Z",title:"תדלוק והחזרת הרכב",body:"מחזירים ל-Europcar עם מיכל מלא עד 12:00. איחור של יותר מ-29 דקות עולה יום נוסף.",url:"#today"},
+  {id:"terminal",at:"2026-12-13T09:50:00Z",title:"לטרמינל 1: צ׳ק-אין ובידוק",body:"{LH694}",url:"#today"}];
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const b64uBytes=s=>{s=String(s).replace(/-/g,"+").replace(/_/g,"/");const b=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+const bytesB64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const hashStr=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const pushCfg=()=>hashStr(JSON.stringify([PUSH_FLIGHTS,PUSH_REM,me,pushApi()]));
+const pushBody=sub=>({sub:sub.toJSON(),who:me!=null?PEOPLE[me].n:"",flights:PUSH_FLIGHTS,rem:PUSH_REM});
+async function pushReg(){if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return null;
+  try{return (await navigator.serviceWorker.getRegistration())||null}catch(e){return null}}
+async function pushSub(){const reg=await pushReg();if(!reg)return null;try{return await reg.pushManager.getSubscription()}catch(e){return null}}
+async function pushState(){
+  if(!pushApi())return "hidden";
+  const reg=await pushReg();
+  if(!reg)return isIOS&&!standalone?"ios":"none";
+  if(Notification.permission==="denied")return "denied";
+  const sub=await pushSub();
+  return sub&&S.get("push",{}).on?"on":"off"}
+const postJSON=(path,body)=>fetch(pushApi()+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+let pushBusy=false;
+async function pushEnable(){
+  if(pushBusy)return;pushBusy=true;$$("[data-push]").forEach(b=>b.disabled=true);
+  try{const reg=await pushReg();if(!reg)throw new Error("no-sw");
+    const perm=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+    if(perm!=="granted"){toast("בלי אישור הטלפון לא נוכל לשלוח התראות");return}
+    const k=await (await fetch(pushApi()+"/vapid",{cache:"no-store"})).json();
+    let sub=await reg.pushManager.getSubscription();
+    if(sub){const cur=sub.options&&sub.options.applicationServerKey?bytesB64u(sub.options.applicationServerKey):"";if(cur&&cur!==k.key){await sub.unsubscribe().catch(()=>{});sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(k.key)});
+    const r=await postJSON("/subscribe",pushBody(sub));
+    if(!r.ok)throw new Error("server "+r.status);
+    S.set("push",{on:true,cfg:pushCfg(),t:Date.now()});
+    toast("ההתראות הופעלו");pushTest(sub,true)}
+  catch(e){console.warn("push",e);toast("לא הצלחתי להפעיל. כדאי לבדוק שיש אינטרנט ולנסות שוב.")}
+  finally{pushBusy=false;renderPush()}}
+async function pushTest(sub,quiet){
+  try{sub=sub||await pushSub();if(!sub)return;
+    const r=await postJSON("/test",{sub:sub.toJSON(),who:me!=null?PEOPLE[me].n:"",flights:PUSH_FLIGHTS});const j=await r.json().catch(()=>({}));
+    if(!quiet||!j.ok)toast(j.ok?"נשלחה התראת בדיקה":"התראת הבדיקה לא יצאה. ננסה שוב בעוד רגע.")}
+  catch(e){if(!quiet)toast("אין חיבור לשרת ההתראות כרגע")}}
+async function pushOff(){
+  try{const sub=await pushSub();if(sub){postJSON("/unsubscribe",{endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}}catch(e){}
+  S.set("push",{on:false});toast("ההתראות כובו בטלפון הזה");renderPush()}
+/* keeps the server up to date: new trip details, who holds the phone, or a lost subscription */
+async function pushSync(){
+  if(!pushApi())return;const p=S.get("push",{});if(!p.on)return;
+  const reg=await pushReg();if(!reg||Notification.permission!=="granted")return;
+  const sub=await pushSub();
+  if(!sub){pushEnable();return}
+  const c=pushCfg();if(p.cfg===c&&Date.now()-(p.t||0)<2*864e5)return;
+  try{const r=await postJSON("/subscribe",pushBody(sub));if(r.ok)S.set("push",{on:true,cfg:c,t:Date.now()})}catch(e){}}
+const PUSH_WHAT="שער, עיכוב, עלייה למטוס, המראה, נחיתה ומסוע המזוודות. וגם תזכורות: הצ׳ק-אין נפתח, יוצאים לשדה, מתדלקים ומחזירים את הרכב.";
+async function renderPush(){
+  const st=await pushState(),card=$("#push-card"),tc=$("#push-today");
+  if(st==="hidden"){card.hidden=true;tc.hidden=true;return}
+  let txt="",acts="";
+  if(st==="on"){txt='<b>פועל בטלפון הזה ✓</b> יגיעו עדכונים על '+PUSH_WHAT;acts='<button class="btn sm" type="button" data-push="test">שליחת התראת בדיקה</button><button class="btn sm" type="button" data-push="off">כיבוי</button>'}
+  else if(st==="off"){txt="התראה לטלפון כשמשהו משתנה בטיסה: "+PUSH_WHAT;acts='<button class="btn primary" type="button" data-push="on">הפעלת התראות</button>'}
+  else if(st==="denied")txt="ההתראות חסומות בטלפון הזה. בהגדרות הטלפון ← התראות (או בכרום: הגדרות האתר) מאפשרים התראות לשגיא בפאלץ, וחוזרים לכאן.";
+  else if(st==="ios")txt="באייפון התראות מגיעות רק לאפליקציה שעל מסך הבית. בספארי לוחצים שיתוף ← הוספה למסך הבית, ופותחים משם.";
+  else txt="בדפדפן הזה אין התראות. פותחים את האפליקציה המותקנת, או את הקישור בכרום.";
+  card.hidden=false;card.innerHTML='<div class="row sp"><h3>התראות טיסה</h3>'+(st==="on"?'<span class="chip">פועל</span>':"")+'</div><p class="note" style="margin:0">'+txt+'</p>'+(acts?'<div class="row">'+acts+'</div>':"");
+  const ti=todayIndex(),show=(st==="off"||st==="ios")&&ti<DAYS.length&&!S.get("push-later",0);
+  tc.hidden=!show;
+  if(show)tc.innerHTML='<div class="row sp"><h3>עדכונים על הטיסה הביתה</h3></div><p class="note" style="margin:0">'+(st==="ios"?"באייפון: קודם מוסיפים את האפליקציה למסך הבית (שיתוף ← הוספה למסך הבית), ומפעילים משם.":"שער, עיכוב, המראה ונחיתה, ישר לטלפון. וגם תזכורות לצ׳ק-אין ולהחזרת הרכב.")+'</p><div class="row">'+(st==="off"?'<button class="btn primary sm" type="button" data-push="on">הפעלה</button>':"")+'<button class="btn sm" type="button" data-push="later">לא עכשיו</button></div>'}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-push]");if(!b)return;const a=b.getAttribute("data-push");
+  if(a==="on")pushEnable();else if(a==="off")pushOff();else if(a==="test")pushTest(null,false);else if(a==="later"){S.set("push-later",1);$("#push-today").hidden=true}});
+/* live flight status, from the same server */
+let liveCache={t:0,d:null};
+async function liveData(){if(!pushApi())return null;if(liveCache.d&&Date.now()-liveCache.t<60000)return liveCache.d;
+  try{const r=await fetch(pushApi()+"/status",{cache:"no-store"});if(!r.ok)throw 0;liveCache={t:Date.now(),d:await r.json()}}catch(e){}
+  return liveCache.d}
+async function fillLive(root){if(!pushApi())return;const els=$$("[data-live]",root||document);if(!els.length)return;
+  const d=await liveData();if(!d)return;
+  els.forEach(el=>{const f=el.getAttribute("data-live"),x=(d.flights||[]).find(y=>y.f===f);
+    if(x&&x.summary){const ago=x.fetched?Math.max(0,Math.round((Date.now()-x.fetched)/60000)):null;
+      el.innerHTML='<b>עכשיו:</b> '+esc(x.summary)+(ago!=null?' <span class="note">· עודכן '+(ago<1?"הרגע":ago<60?"לפני "+ago+" דק׳":"לפני "+Math.round(ago/60)+" שע׳")+(d.src?" · "+esc(d.src):"")+'</span>':"")}
+    else el.innerHTML='<span class="note">המצב החי של הטיסה יופיע כאן, מכ-30 שעות לפני ההמראה.</span>';
+    el.hidden=false})}
+const liveFor=date=>{const x=PUSH_FLIGHTS.find(y=>y.date===date);return x&&pushApi()?'<p class="live" data-live="'+x.f+'" hidden></p>':""};
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data||{};if(d.type==="go"&&d.url){try{location.hash=new URL(d.url).hash||"#today"}catch(err){}}});
+setTimeout(pushSync,4000);
+
 /* ---------- router ---------- */
 const VIEWS=["today","plan","journal","places","food","stay","tools"];
 const cur=()=>{const v=(location.hash||"").replace("#","");return VIEWS.includes(v)?v:"today"};
 function renderCurrent(){const v=cur();
   $$("section.view").forEach(s=>{s.hidden=s.getAttribute("data-view")!==v});
   $$("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
-  const fn={today:()=>{renderToday();renderJrToday()},plan:renderPlan,journal:renderJournal,places:renderPlaces,food:renderFood,stay:renderAddr,tools:()=>{fillExpForm();renderExp();renderTodo()}}[v];if(fn)fn();
+  const fn={today:()=>{renderToday();renderJrToday();renderPush();fillLive($("#next-card"))},plan:renderPlan,journal:renderJournal,places:renderPlaces,food:renderFood,stay:renderAddr,tools:()=>{fillExpForm();renderExp();renderTodo();renderPush()}}[v];if(fn)fn();
   hydrate($("#v-"+v));lastView=v;renderBackChip()}
 window.addEventListener("hashchange",()=>{if(!$("#lb").hidden){$("#lb").hidden=true;lbTok++;if(histOv>0)histOv--}$("#sheet").hidden=true;unlockIfFree();renderCurrent();afterNav()});
 tick();setInterval(tick,30000);

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>הקמת שרת ההתראות · שגיא בפאלץ</title>
+<style>
+:root{--paper:#efebe7;--card:#fff;--ink:#24151a;--muted:#6c5a60;--line:#ddd3d0;--wine:#5c1424;--candle:#d98e1f;--soft:#fbeed6;--ok:#1f6b45}
+@media (prefers-color-scheme:dark){:root{--paper:#140d10;--card:#1f161a;--ink:#f3e9eb;--muted:#b6a3a8;--line:#3b2b31;--wine:#8a2a3e;--soft:#3a2b14;--ok:#62d08f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:var(--wine);color:#fff;padding:22px 18px 18px}
+header h1{margin:0;font-size:1.45rem}header p{margin:6px 0 0;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h2{font-size:1.15rem;margin:0 0 8px}
+ol{margin:0;padding-inline-start:1.3em}li{margin:0 0 10px}li:last-child{margin:0}
+code,.k{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);border-radius:6px;padding:1px 6px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;margin:4px 0}
+.btn.primary{background:var(--wine);border-color:var(--wine);color:#fff}
+.note{color:var(--muted);font-size:.92rem}
+.warn{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:.95rem}
+.tag{display:inline-block;font-size:.8rem;font-weight:800;color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:0 8px;margin-inline-start:6px}
+code.wrap{white-space:normal;word-break:break-all;display:inline-block}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}
+#copied{color:var(--ok);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>הקמת שרת ההתראות</h1>
+  <p>פעם אחת, כ-15 דקות. אחר כך כל מי שמתקין את האפליקציה מקבל עדכוני טיסה לטלפון.</p>
+</header>
+<main>
+
+<div class="card">
+  <h2>מה מקבלים</h2>
+  <p style="margin:0">התראה כשנקבע שער או כשהוא משתנה, עיכוב או הקדמה, עלייה למטוס, המראה, נחיתה ומסוע המזוודות. גם תזכורות מהתוכנית: הצ׳ק-אין נפתח, יוצאים לשדה, מתדלקים ומחזירים את הרכב. הנתונים מגיעים משירות מרכזי שמכסה את כל חברות התעופה, כך שאותו שרת ישמש גם בטיולים הבאים.</p>
+  <p class="warn">שני דברים צריך להשאיר אצלך: את <b>המפתח</b> משלב א׳, ואת <b>הסיסמאות</b>. מדביקים אותם רק בתוך Cloudflare. ל-Claude שולחים רק את הכתובת שמתקבלת בסוף.</p>
+</div>
+
+<div class="card">
+  <h2>א. מפתח לנתוני הטיסות <span class="tag">FlightAware</span></h2>
+  <ol>
+    <li>נכנסים ל-<a href="https://www.flightaware.com/commercial/aeroapi/#compare-plans-section" target="_blank" rel="noopener">AeroAPI של FlightAware</a>. בעמודה <b>Personal</b> לוחצים <b>Get started</b>, ונרשמים או מתחברים.</li>
+    <li>FlightAware מבקשת כרטיס אשראי, אבל כל חודש <b>5$ ראשונים בחינם</b>. כל בדיקה עולה חצי סנט, והשרת שלנו נעצר בעצמו אחרי 500 בדיקות בחודש (2.5$), אז לא יהיה חיוב. טיסה אחת לוקחת בערך 40 בדיקות.</li>
+    <li>אחרי ההרשמה נוצר מפתח (API Key). הוא מופיע תחת <b>My AeroAPI ← API Keys</b>. מעתיקים אותו לשלב ב׳.</li>
+  </ol>
+  <details>
+    <summary>בלי כרטיס אשראי? חלופה: AeroDataBox</summary>
+    <p class="note" style="margin:8px 0 0">נרשמים ב-<a href="https://api.market/store/aedbx/aerodatabox" target="_blank" rel="noopener">API.market</a>, בוחרים ב-AeroDataBox את המסלול החינמי (Basic), ומעתיקים את ה-API key. בשלב ב׳ קוראים לסוד <code>ADB_KEY</code> במקום <code>FA_KEY</code>. המסלול החינמי קטן יותר (כ-200 בדיקות), אבל מספיק לטיסה הביתה.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h2>ב. השרת ב-Cloudflare <span class="tag">חינם</span></h2>
+  <ol>
+    <li>נרשמים ב-<a href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Cloudflare</a> (בלי כרטיס אשראי).</li>
+    <li>בתפריט: <b>Workers &amp; Pages</b> ← <b>Create application</b> ← <b>Start with Hello World!</b> ← <b>Get started</b>. נותנים את השם <code>pfalz-flights</code> ולוחצים <b>Deploy</b>.</li>
+    <li>לוחצים <b>Edit code</b>, מוחקים את כל מה שיש בעורך, ומדביקים את הקוד:<br>
+      <button class="btn primary" type="button" id="copy">העתקת קוד השרת</button> <span id="copied" hidden>הועתק ✓</span>
+      <br><span class="note">אחר כך לוחצים <b>Deploy</b> (למעלה).</span></li>
+    <li>יוצרים אחסון: בתפריט <b>Storage &amp; Databases</b> ← <b>Workers KV</b> ← <b>Create instance</b>. השם: <code>pfalz</code>.</li>
+    <li>מחברים אותו לשרת: חוזרים ל-<b>Workers &amp; Pages</b> ← <code>pfalz-flights</code> ← לשונית <b>Bindings</b> ← <b>Add binding</b> ← <b>KV namespace</b>. ב-<b>Variable name</b> כותבים <code>KV</code> (באותיות גדולות), בוחרים את <code>pfalz</code>, ושומרים.</li>
+    <li>מוסיפים את המפתח: לשונית <b>Settings</b> ← <b>Variables and Secrets</b> ← <b>Add</b>. בוחרים <b>Secret</b>, השם <code>FA_KEY</code>, ובערך מדביקים את המפתח משלב א׳. לוחצים <b>Deploy</b>.</li>
+    <li>בדיקה אוטומטית כל 5 דקות: באותה לשונית <b>Settings</b> ← <b>Trigger Events</b> ← <b>Add</b> ← <b>Cron Triggers</b>. מדביקים את הביטוי <code id="cron">*/5 * * * *</code> <button class="btn" type="button" id="copy-cron">העתקה</button> ושומרים.</li>
+    <li>פותחים את כתובת השרת עם <code>/health</code> בסוף. למשל:<br><code class="wrap">https://pfalz-flights.<i>השם-שלך</i>.workers.dev/health</code><br>(הכתובת המלאה מופיעה בעמוד של השרת, תחת Domains.) אם כל השורות ירוקות, <b>שולחים ל-Claude רק את הכתובת הזאת</b>.</li>
+  </ol>
+  <p class="note" style="margin:12px 0 0">השמות בתפריטים של Cloudflare משתנים מדי פעם, אז ייתכן שכפתור נקרא קצת אחרת. אם משהו לא מסתדר, צלמו מסך ושלחו (בלי המפתח).</p>
+</div>
+
+<div class="card">
+  <h2>ג. מה קורה אחר כך</h2>
+  <p style="margin:0">אני מחבר את הכתובת לאפליקציה. בטלפונים יופיע כרטיס <b>„עדכונים על הטיסה הביתה”</b>, וכל אחד לוחץ <b>הפעלה</b> פעם אחת. באייפון זה עובד רק מהאפליקציה שעל מסך הבית.</p>
+</div>
+
+<p class="note" style="text-align:center">נתוני טיסות: FlightAware או AeroDataBox · שגיא בפאלץ</p>
+</main>
+<script>
+let code=null;
+fetch("worker.js?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{code=t}).catch(()=>{});
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
+document.getElementById("copy").addEventListener("click",async()=>{
+  if(!code){try{code=await (await fetch("worker.js?t="+Date.now(),{cache:"no-store"})).text()}catch(e){}}
+  if(!code){alert("לא הצלחתי לטעון את הקוד. בודקים שיש אינטרנט ומנסים שוב.");return}
+  const ok=await copyText(code);const c=document.getElementById("copied");c.textContent=ok?"הועתק ✓":"ההעתקה נחסמה. אפשר לפתוח את worker.js ולהעתיק ידנית.";c.hidden=false});
+document.getElementById("copy-cron").addEventListener("click",async e=>{const ok=await copyText("*/5 * * * *");e.target.textContent=ok?"הועתק ✓":"העתקה"});
+</script>
+</body>
+</html>

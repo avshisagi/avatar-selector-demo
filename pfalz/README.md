@@ -39,3 +39,12 @@ A "יומן" tab and a "＋ רגע" button on every screen. Everything is kept o
 - Two modes: automatic, or an evening summary (photos, text, the moment of the day) at a chosen time. "לקבע" freezes a day.
 - The daily story plays the chosen photos in trip order with captions, the day's voice notes and generated music.
 - "שליחת היום" shares the text and up to 10 photos; "שמירת גיבוי" makes one HTML file with the whole journal.
+
+## Flight alerts (version 1.5)
+
+Live flight status and push notifications, from a small server that runs on Cloudflare Workers' free plan (`worker.js`). How to set it up is in `setup.html`.
+- The server pulls flight status from one central service that covers all airlines. Whichever secret is set picks it: `FA_KEY` (FlightAware AeroAPI, Personal tier, $5 of free use a month) or `ADB_KEY` / `RAPIDAPI_KEY` (AeroDataBox). Lookups are spaced out (about 40 per flight) and stop at a monthly cap (`MONTHLY_CAP`, 500 by default for FlightAware), so the free allowance is never passed.
+- Each phone sends its own flights and reminders when it subscribes (`PUSH_FLIGHTS`, `PUSH_REM` in `app.html`), so the same server works for any trip.
+- Notifications: gate set or changed, terminal change, delay or earlier departure, boarding, check-in desks, departure, landing, baggage belt, cancellation, diversion, and the trip's own reminders.
+- Endpoints: `/health` (setup check page), `/vapid`, `/subscribe`, `/unsubscribe`, `/test`, `/status`. Storage: one KV namespace bound as `KV`. Cron: every 5 minutes.
+- The app finds the server from `PUSH_API` in `app.html`, or from a `"push"` field in `version.json`. Adding that field turns alerts on for every phone without a new version.

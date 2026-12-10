@@ -2,8 +2,9 @@
    The page itself: always asked from the network first (revalidated, so a new version shows up as soon as there is internet);
    the saved copy is used offline.
    version.json: never cached, so every phone can see when a new version is out.
-   Photos (Wikimedia) and fonts: kept on the phone after the first load and served from there. */
-const VERSION = "pfalz-v3";
+   Photos (Wikimedia) and fonts: kept on the phone after the first load and served from there.
+   Flight alerts: shows the notifications the alerts server sends, and opens the app on tap. */
+const VERSION = "pfalz-v4";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
@@ -84,7 +85,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  if (url.origin === self.location.origin && url.pathname.endsWith("/version.json")) return;
+  // never from the cache: the version check, and the server code that the setup page copies
+  if (url.origin === self.location.origin && /\/(version\.json|worker\.js)$/.test(url.pathname)) return;
 
   if (req.mode === "navigate") {
     let fresh = req;
@@ -92,7 +94,9 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(fresh)
         .then((res) => {
-          if (res.ok && res.type === "basic") {
+          // only the app page itself is kept for offline use (not setup.html)
+          const isApp = url.origin === self.location.origin && /\/(index\.html)?$/.test(url.pathname);
+          if (isApp && res.ok && res.type === "basic") {
             const copy = res.clone();
             caches.open(SHELL).then((c) => c.put("./index.html", copy));
           }
@@ -115,6 +119,40 @@ self.addEventListener("fetch", (e) => {
         })
         .catch(() => hit || Response.error());
       return hit || net;
+    })
+  );
+});
+
+/* flight alerts from the alerts server (worker.js) */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data ? e.data.text() : "" }; }
+  const scope = self.registration.scope;
+  const opts = {
+    body: d.body || "",
+    icon: scope + "icon-192.png",
+    dir: "rtl",
+    lang: "he",
+    data: { url: typeof d.url === "string" && d.url.startsWith("#") ? d.url : "#today" },
+  };
+  if (d.tag) { opts.tag = d.tag; opts.renotify = true; }
+  if (d.urgent) { opts.requireInteraction = true; opts.vibrate = [200, 100, 200, 100, 300]; }
+  e.waitUntil(self.registration.showNotification(d.title || "שגיא בפאלץ", opts));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const scope = self.registration.scope;
+  const target = scope + ((e.notification.data && e.notification.data.url) || "#today");
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (list) => {
+      const c = list.find((w) => w.url.startsWith(scope));
+      if (c) {
+        try { await c.focus(); } catch (err) {}
+        c.postMessage({ type: "go", url: target });
+        return;
+      }
+      return self.clients.openWindow(target);
     })
   );
 });
