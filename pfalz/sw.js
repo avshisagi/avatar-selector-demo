@@ -1,41 +1,98 @@
-/* Offline support for "שגיא בפאלץ".
-   The page itself: network first, so a new version shows up as soon as there is internet; the saved copy is used offline.
-   Fonts and Wikipedia photos: served from the cache first and refreshed in the background. */
-const VERSION = "pfalz-v1";
+/* Offline support and updates for "שגיא בפאלץ".
+   The page itself: always asked from the network first (revalidated, so a new version shows up as soon as there is internet);
+   the saved copy is used offline.
+   version.json: never cached, so every phone can see when a new version is out.
+   Photos (Wikimedia) and fonts: kept on the phone after the first load and served from there. */
+const VERSION = "pfalz-v2";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const PHOTO_HOSTS = ["upload.wikimedia.org", "commons.wikimedia.org"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(SHELL)
+      .then((c) => c.addAll(SHELL_FILES.map((f) => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("pfalz-") && k !== SHELL && k !== RUNTIME).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("pfalz-") && k !== SHELL && k !== RUNTIME && !k.endsWith("-runtime"))
+            .map((k) => caches.delete(k))
+        )
+      )
+      // photos saved by an older version are moved over instead of downloaded again
+      .then(() => caches.keys())
+      .then(async (keys) => {
+        const old = keys.filter((k) => k.endsWith("-runtime") && k !== RUNTIME);
+        if (!old.length) return;
+        const dst = await caches.open(RUNTIME);
+        for (const k of old) {
+          const src = await caches.open(k);
+          for (const req of await src.keys()) {
+            const res = await src.match(req);
+            if (res && !(await dst.match(req))) await dst.put(req, res);
+          }
+          await caches.delete(k);
+        }
+      })
       .then(() => self.clients.claim())
   );
 });
 
-const cacheable = (u) =>
-  u.origin === self.location.origin ||
-  u.hostname === "fonts.googleapis.com" ||
-  u.hostname === "fonts.gstatic.com" ||
-  u.hostname === "upload.wikimedia.org" ||
-  u.hostname.endsWith(".wikipedia.org");
+const isPhotoOrFont = (u) =>
+  PHOTO_HOSTS.includes(u.hostname) || u.hostname.endsWith(".wikipedia.org") || u.hostname === "fonts.gstatic.com";
+const cacheable = (u) => u.origin === self.location.origin || u.hostname === "fonts.googleapis.com" || isPhotoOrFont(u);
+
+/* the page asks to download all photos once, so they work without internet */
+async function warm(urls) {
+  const c = await caches.open(RUNTIME);
+  const list = urls.filter((u) => {
+    try { return PHOTO_HOSTS.includes(new URL(u).hostname); } catch (e) { return false; }
+  });
+  let i = 0;
+  const worker = async () => {
+    while (i < list.length) {
+      const u = list[i++];
+      try {
+        if (await c.match(u)) continue;
+        const res = await fetch(new Request(u, { mode: "no-cors" }));
+        if (res.ok || res.type === "opaque") await c.put(u, res);
+      } catch (e) {}
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+}
+
+self.addEventListener("message", (e) => {
+  const d = e.data || {};
+  if (d.type === "warm" && Array.isArray(d.urls)) e.waitUntil(warm(d.urls.slice(0, 200)));
+  if (d.type === "skip") self.skipWaiting();
+});
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
+  if (url.origin === self.location.origin && url.pathname.endsWith("/version.json")) return;
+
   if (req.mode === "navigate") {
+    let fresh = req;
+    try { fresh = new Request(req, { cache: "no-cache" }); } catch (err) {}
     e.respondWith(
-      fetch(req)
+      fetch(fresh)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(SHELL).then((c) => c.put("./index.html", copy));
+          if (res.ok && res.type === "basic") {
+            const copy = res.clone();
+            caches.open(SHELL).then((c) => c.put("./index.html", copy));
+          }
           return res;
         })
         .catch(() => caches.match("./index.html", { ignoreSearch: true }))
@@ -47,12 +104,13 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(RUNTIME).then(async (c) => {
       const hit = (await c.match(req)) || (await caches.match(req));
+      if (hit && isPhotoOrFont(url)) return hit;
       const net = fetch(req)
         .then((res) => {
           if (res.ok || res.type === "opaque") c.put(req, res.clone());
           return res;
         })
-        .catch(() => hit);
+        .catch(() => hit || Response.error());
       return hit || net;
     })
   );

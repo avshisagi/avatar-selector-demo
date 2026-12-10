@@ -10,7 +10,7 @@
 <style>
 /* VOICE: warm winter evening among friends — festive, but a working tool first.
    IDEA: a Pfalz wine-estate label crossed with a lit Advent market stall: wine-red, fir-green, candle-gold.
-   PICTURE: hand-drawn SVG postcards for every stop (castle, Rhine, vines, market, Concorde) — the hero is today's next stop.
+   PICTURE: real photos from Wikimedia Commons for every stop and dish, drawn over hand-made SVG postcards that show when a photo can't load — the hero is today's next stop.
    COLOUR and TYPE: Spätburgunder red header, fir support, candle accent; Secular One for titles, Assistant body, a Fraktur word as the German "stamp".
    LAYOUT: phone-first app like Roi's Busan app — sticky header with German clock, one view at a time, fixed bottom tab bar. */
 :root{
@@ -275,6 +275,11 @@ nav.tabs .in{max-width:720px;margin:0 auto;display:grid;grid-template-columns:re
 nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--muted);font-size:.74rem;font-weight:700;padding:5px 0;border-radius:10px;min-height:50px;justify-content:center}
 nav.tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs a[aria-current="page"]{color:var(--wine);background:var(--wine-soft)}
+.upd{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:45;max-width:560px;margin:0 auto;background:#5a1526;color:#fff;border-radius:14px;padding:12px 12px 12px 8px;box-shadow:0 12px 30px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center}
+.upd[hidden]{display:none}
+.upd b{display:block;font-size:.98rem}.upd small{display:block;opacity:.92;font-size:.8rem;line-height:1.35;margin-top:2px}
+.upd .btn{background:#fff;color:#5a1526;border-color:#fff;white-space:nowrap}
+.upd .x{background:none;border:0;color:#fff;font-size:1.4rem;line-height:1;padding:6px 8px;cursor:pointer}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:40;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -518,6 +523,16 @@ nav.tabs a[aria-current="page"]{color:var(--wine);background:var(--wine-soft)}
     <div class="row sp"><h3>מטלות לפני הטיול</h3><span class="prog num" id="todo-prog"></span></div>
     <div id="todo"></div>
   </div>
+  <div class="card" id="ver-card">
+    <div class="row sp"><h3>גרסת האפליקציה</h3><span class="chip num" id="ver-no"></span></div>
+    <p class="note" style="margin:6px 0 10px">כשאבשי מפרסם תיקון, כל טלפון שהתקין את האפליקציה מקבל אותו: בפתיחה הבאה עם אינטרנט מופיע למעלה פס עם כפתור "עדכון". כל מה ששמרתם (קופה, סימונים, קודים) נשאר.</p>
+    <button class="btn sm" id="ver-chk" type="button">בדיקת עדכונים</button>
+  </div>
+  <details class="card">
+    <summary>קרדיט לתמונות</summary>
+    <p class="note" style="margin:8px 0 0">התמונות מוויקישיתוף (Wikimedia Commons) ברישיונות חופשיים. בכל קישור מופיעים שם הצלם והרישיון. "להמחשה" = התמונה לא צולמה במקום עצמו.</p>
+    <ul id="credits"></ul>
+  </details>
 </section>
 
 </main>
@@ -578,6 +593,7 @@ nav.tabs a[aria-current="page"]{color:var(--wine);background:var(--wine-soft)}
     <a href="#tools"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>כלים</a>
   </div>
 </nav>
+<div class="upd" id="upd" hidden role="status" aria-live="polite"><div style="flex:1;min-width:0"><b id="upd-t">יש גרסה חדשה</b><small id="upd-n"></small></div><button class="btn sm" id="upd-go" type="button">עדכון</button><button class="x" id="upd-x" type="button" aria-label="אחר כך">×</button></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -877,17 +893,66 @@ function todayIndex(){const t=berlin().ymd;const i=DAYS.findIndex(d=>d.date===t)
 const dayLabel=di=>"יום "+(di+1)+" · "+DAYS[di].dow+" "+(+DAYS[di].date.slice(8))+".12";
 const daysLeft=()=>Math.round((Date.parse(DAYS[0].date+"T00:00:00Z")-Date.parse(berlin().ymd+"T00:00:00Z"))/864e5);
 
+/* ---------- real photos: fixed Wikimedia Commons files (loaded on the phone, kept for offline) ---------- */
+const PHOTO={
+ "place:ruedesheim":"Drosselgasse in Rüdesheim am Rhein.jpg",
+ "place:johannisberg":"MK65027 Schloss Johannisberg (Rheingau).jpg",
+ "place:niederwald":"MK9952 Niederwalddenkmal.jpg",
+ "place:ferry":"Maeuseturm Burg Ehrenfels Bingen Rhein.jpg",
+ "place:bingen":"Bingen mouse tower.jpg",
+ "place:riesenfass":"Riesenfass Bad Duerkheim 11092015 1.JPG",
+ "place:bad-duerkheim":"Römerplatz in Bad Dürkheim.jpg",
+ "place:edeka":"Edeka Sonnenplatz.jpg",
+ "place:neustadt":"Neustadt Weinstraße Marktplatz 1 Rathaus.jpg",
+ "place:buerklin":"GutshausBW.JPG",
+ "place:speyer":"Speyerer Dom 1 SMierzwa.jpg",
+ "place:alis":"Flammkuchen mit Lauch und Zwiebeln.jpg",
+ "place:deidesheim-advent":"2014 12 20 002 Weihnachtsmarkt Deidesheim.jpg",
+ "place:karma":"White Wine Glas.jpg",
+ "place:technik":"Technik Museum Sinsheim - Concorde.jpg",
+ "place:mannheim":"Weihnachtsmarkt am Mannheimer Wasserturm.jpg",
+ "place:alte-bruecke":"Heidelberg Schloss Alte Brücke 20100626.jpg",
+ "place:heidelberg-castle":"Heidelberg castle from Philosopenweg.jpg",
+ "place:heidelberg-market":"Heidelberg Weihnachtsmarkt (55058694569).jpg",
+ "place:philosophenweg":"Philosophenweg Heidelberg Germany - panoramio.jpg",
+ "food:ruedesheimer":"Rüdesheimer Kaffee.jpg",
+ "food:spundekaes":"Spundekäs, Hattenheim.jpg",
+ "food:saumagen":"Saumagen mit Sauerkraut.JPG",
+ "food:flammkuchen":"Elsässer Flammkuchen in Strasbourg 2.JPG",
+ "food:handkaes":"Handkäse mit Musik.jpg",
+ "food:schorle":"Dubbeglas.jpg",
+ "food:riesling":"Rheingau feinherb Riesling.jpg",
+ "food:flammlachs":"Flammlachs.jpg",
+ "food:gluehwein":"Glühwein Weinnachtsmarkt OS.JPG",
+ "food:kinderpunsch":"Münster, Klemensstraße, Weihnachtsmarkt -- 2022 -- 5143.jpg",
+ "food:bratwurst":"Coburger Bratwurst im Brötchen.jpg",
+ "food:reibekuchen":"Reibekuchen mit Apfelmus.jpg",
+ "food:haxe":"Schweinshaxe.JPG",
+ "food:sauerbraten":"Sächsischer Sauerbraten.jpg",
+ "food:pretzel":"Pretzel 01-14.jpg"
+};
+/* photos that show the kind of place, not the place itself */
+const ILLUS={"place:edeka":1,"place:alis":1,"place:karma":1,"food:kinderpunsch":1};
+const HOUSE_IMG="Neustadt Weinstraße Marktplatz 1 Rathaus.jpg";
+const PLANE_IMG="LH A321 (D-AIEN), Frankfurt (P1033509).jpg";
+const FP=(f,w)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width="+w;
+const FPAGE=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f.replace(/ /g,"_"));
+const hasPic=k=>{const r=byKey(k);return !!(PHOTO[k]||(r&&r.w&&r.w.length))};
+
 /* ---------- pictures ---------- */
 function picHTML(key,cls,label){const r=byKey(key);if(!r)return "";
-  const di=r.w&&r.w.length?' data-img="'+key+'"':"";
+  const di=hasPic(key)?' data-img="'+key+'"':"";
   if(key.startsWith("food:"))return '<button type="button" class="tile '+(cls||"")+'" style="background:'+r.bg+'" data-lb="'+key+'"'+di+' aria-label="'+esc(r.n)+'">'+icon(r.ic)+'</button>';
   return '<button type="button" class="ill '+(cls||"")+'" data-lb="'+key+'"'+di+' aria-label="פרטים: '+esc(r.n)+'">'+scene(r.sc,r.t)+(label?'<span class="cam">'+label+'</span>':"")+'</button>'}
 
-/* ---------- real photos from Wikipedia (when the page is allowed to load them) ---------- */
+/* extra photos from Wikipedia (gallery in the details window) */
 const imgCache=S.get("img",{});const pending={};
 const okImg=u=>typeof u==="string"&&/^https:\/\/upload\.wikimedia\.org\//.test(u);
-function sized(u,w){return /\/thumb\//.test(u)?u.replace(/\/\d+px-/,"/"+w+"px-"):u}
-function resolveImg(key){
+function sized(u,w){if(/Special:FilePath/.test(u))return u.replace(/width=\d+/,"width="+(w<=500?500:960));return /\/thumb\//.test(u)?u.replace(/\/\d+px-/,"/"+w+"px-"):u}
+function resolveImg(key){const f=PHOTO[key];
+  if(f)return Promise.resolve({t:FP(f,500),o:FP(f,960),u:FPAGE(f),file:f,ill:!!ILLUS[key]});
+  return resolveWiki(key)}
+function resolveWiki(key){
   if(imgCache[key])return Promise.resolve(imgCache[key]);
   if(pending[key])return pending[key];
   const r=byKey(key);if(!r||!r.w||!r.w.length)return Promise.resolve(null);
@@ -902,9 +967,14 @@ function resolveImg(key){
       catch(e){return null}}
     return null})();
   return pending[key]}
+/* a photo that failed (e.g. a bad response saved while offline) is dropped from the phone's cache so it is fetched again next time */
+function dropCached(u){try{if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.open(k).then(c=>c.delete(u)))).catch(()=>{})}catch(e){}}
 function paint(el,v,w){if(!v||el.querySelector("img.ph"))return;const img=new Image();img.className="ph";img.alt="";img.decoding="async";
-  img.onload=()=>img.classList.add("on");img.onerror=()=>{if(img.src!==v.t)img.src=v.t;else img.remove()};img.src=sized(v.t,w);
+  img.onload=()=>img.classList.add("on");
+  img.onerror=()=>{dropCached(img.src);if(!img._fb){img._fb=1;img.src=v.t}else img.remove()};img.src=sized(v.t,w);
   el.insertBefore(img,el.querySelector(".cam,.tag,.cap"))}
+function loadFirst(list){return new Promise(res=>{let i=0;const next=()=>{if(i>=list.length)return res(null);const src=list[i++];const im=new Image();
+  im.onload=()=>res(src);im.onerror=()=>{dropCached(src);next()};im.src=src};next()})}
 function hydrateOne(el){const w=el.offsetWidth>200?640:320;resolveImg(el.getAttribute("data-img")).then(v=>paint(el,v,w))}
 const imgObserver="IntersectionObserver" in window?new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){imgObserver.unobserve(e.target);hydrateOne(e.target)}}),{rootMargin:"300px"}):null;
 function hydrate(root){if(!root)return;$$("[data-img]",root).forEach(el=>{if(el._h)return;el._h=1;if(imgObserver)imgObserver.observe(el);else hydrateOne(el)})}
@@ -925,15 +995,23 @@ function openLB(key){const r=byKey(key);if(!r)return;const isFood=key.startsWith
   $("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();
   const tok=++lbTok;
   resolveImg(key).then(async v=>{if(!v||tok!==lbTok)return;
-    $("#lb-pic").innerHTML='<div class="gal" id="gal">'+fig(sized(v.o,1024),"")+'</div>';
+    const src=await loadFirst([sized(v.o,1024),v.t]);if(!src||tok!==lbTok)return;
+    $("#lb-pic").innerHTML='<div class="gal" id="gal">'+fig(src,"")+'</div>';
     $("#gal").addEventListener("scroll",()=>{clearTimeout(updCount._t);updCount._t=setTimeout(updCount,60)});
-    $("#lb-credit").innerHTML=v.u?'תמונות: <a target="_blank" rel="noopener" href="'+esc(v.u)+'">ויקיפדיה</a>':"תמונות: ויקיפדיה";updCount();
-    try{const res=await fetch("https://"+v.lang+".wikipedia.org/api/rest_v1/page/media-list/"+encodeURIComponent(v.title.replace(/ /g,"_")));
+    const cred=v.file?(v.ill?"תמונה להמחשה · ":"")+'צילום: <a target="_blank" rel="noopener" href="'+esc(v.u)+'">ויקישיתוף</a>'
+      :(v.u?'תמונות: <a target="_blank" rel="noopener" href="'+esc(v.u)+'">ויקיפדיה</a>':"תמונות: ויקיפדיה");
+    $("#lb-credit").innerHTML=cred;updCount();
+    const w=v.file?(r.w&&r.w.length&&!v.ill?await resolveWiki(key):null):v;if(!w||!w.title||tok!==lbTok)return;
+    try{const res=await fetch("https://"+w.lang+".wikipedia.org/api/rest_v1/page/media-list/"+encodeURIComponent(w.title.replace(/ /g,"_")));
       if(!res.ok||tok!==lbTok)return;const j=await res.json();
+      const same=s=>{try{return !!v.file&&decodeURIComponent(s).indexOf(v.file.replace(/ /g,"_"))>=0}catch(e){return false}};
       const pics=(j.items||[]).filter(x=>x.type==="image"&&x.srcset&&x.srcset.length&&!/\.(svg|gif)/i.test(x.title||"")&&!/(logo|flag|map|icon|seal|emblem|location|karte|wappen|lage)/i.test(x.title||""))
-        .slice(0,10).map(x=>{let s=String(x.srcset[x.srcset.length-1].src||"");if(s.startsWith("//"))s="https:"+s;return {s,c:(x.caption&&x.caption.text)||""}}).filter(p=>okImg(p.s));
-      if(pics.length>1&&tok===lbTok){$("#gal").innerHTML=pics.map(p=>fig(p.s,p.c)).join("");
-        $$("#gal img").forEach(im=>im.addEventListener("error",()=>{const f=im.closest("figure");if(f)f.remove();updCount()}));updCount()}
+        .slice(0,10).map(x=>{let s=String(x.srcset[x.srcset.length-1].src||"");if(s.startsWith("//"))s="https:"+s;return {s,c:(x.caption&&x.caption.text)||""}}).filter(p=>okImg(p.s)&&!same(p.s));
+      if(!pics.length||tok!==lbTok)return;
+      if(v.file){$("#gal").insertAdjacentHTML("beforeend",pics.map(p=>fig(p.s,p.c)).join(""));$("#lb-credit").innerHTML=cred+(w.u?' · עוד תמונות: <a target="_blank" rel="noopener" href="'+esc(w.u)+'">ויקיפדיה</a>':"")}
+      else if(pics.length>1)$("#gal").innerHTML=pics.map(p=>fig(p.s,p.c)).join("");
+      else return;
+      $$("#gal img").forEach(im=>{if(im._e)return;im._e=1;im.addEventListener("error",()=>{const f=im.closest("figure");if(f&&$("#gal").children.length>1)f.remove();updCount()})});updCount()
     }catch(e){}})}
 let lbTok=0;
 function fig(src,cap){return '<figure><img src="'+esc(src)+'" alt="'+esc(cap||"")+'" loading="lazy">'+(cap?'<figcaption>'+esc(cap)+'</figcaption>':"")+'</figure>'}
@@ -1044,10 +1122,10 @@ function renderToday(){
     top='<div class="eyebrow">יום '+(ti+1)+' מתוך '+DAYS.length+' · '+DAYS[ti].dow+' '+(+DAYS[ti].date.slice(8))+'.12</div><div class="big">'+esc(d.title)+'</div><p>'+greet+(name?" "+esc(name):"")+'. '+(ti===0?"ברוכים הבאים לגרמניה!":ti===3?"היום חוזרים. יוצאים מהבית ב-09:00.":"היום אנחנו ב"+esc(d.area)+".")+'</p>'+
     '<div class="row"><span class="chip">'+esc(d.area)+'</span><span class="chip de">'+esc(d.de)+'</span></div>'}
   hero.innerHTML=scene(heroRef?heroRef.sc:d.sc,heroRef?heroRef.t:(ti===0?"day":"dusk"))+'<div class="bg"></div>'+top;
-  const firstP=plan[di].find(it=>it.p&&byKey("place:"+it.p)&&byKey("place:"+it.p).w);
-  const heroKey=heroRef&&heroRef.w?"place:"+next.p:(firstP?"place:"+firstP.p:null);
-  if(heroKey)resolveImg(heroKey).then(v=>{if(!v)return;const bg=$(".bg",hero);if(!bg)return;const im=new Image();
-    im.onload=()=>{bg.style.backgroundImage='url("'+im.src+'")';bg.classList.add("on")};im.src=sized(v.t,960)});
+  const firstP=plan[di].find(it=>it.p&&byKey("place:"+it.p)&&hasPic("place:"+it.p));
+  const heroKey=heroRef&&hasPic("place:"+next.p)?"place:"+next.p:(firstP?"place:"+firstP.p:null);
+  if(heroKey)resolveImg(heroKey).then(v=>{if(!v)return;loadFirst([sized(v.t,960),v.t]).then(src=>{const bg=$(".bg",hero);if(!src||!bg)return;
+    bg.style.backgroundImage='url("'+src+'")';bg.classList.add("on")})});
 
   $("#who-card").innerHTML=me==null
     ?'<h3>מי מחזיק את הטלפון?</h3><p class="note" style="margin:4px 0 0">בוחרים פעם אחת. זה משמש בברכות ובקופה המשותפת.</p><div class="who">'+whoButtons(null,"data-me")+'</div>'
@@ -1055,10 +1133,11 @@ function renderToday(){
 
   const nc=$("#next-card");
   if(next&&ti>=0&&ti<DAYS.length){const pl=next.p&&byKey("place:"+next.p);
-    nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):'<div class="ill" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+'</div>')+
+    nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):'<div class="ill" id="nc-ill" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+'</div>')+
       '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3>'+esc(next.h)+'</h3>'+
       '<div class="row" style="margin-top:6px"><a class="btn sm" href="#plan">שינוי בתוכנית</a>'+(pl?'<a class="btn sm primary" target="_blank" rel="noopener" href="'+waze(pl.q)+'">נווט</a>':"")+'</div></div></div>'}
   else nc.hidden=true;
+  const ncI=$("#nc-ill");if(ncI&&next){const f=/LH69|טיס|נחית|שדה התעופה|צ׳ק-אין|רכב|Europcar|דלק/.test(next.h+" "+(next.d||""))?PLANE_IMG:(firstP?PHOTO["place:"+firstP.p]:null);if(f)paint(ncI,{t:FP(f,500)},320)}
 
   const pc=$("#pre-card");
   if(ti<0){const done=TODO.filter(x=>S.get("chk:"+x[0],!!x[2])).length;pc.hidden=false;
@@ -1111,13 +1190,14 @@ function renderFood(){
   const cats=["all"].concat(FOOD.map(f=>f.c).filter((c,i,a)=>a.indexOf(c)===i));
   $("#ff").innerHTML=cats.map(c=>'<button type="button" data-ff="'+c+'" aria-pressed="'+(fFilter===c)+'">'+(c==="all"?"הכל":c)+'</button>').join("");
   $("#food").innerHTML=FOOD.filter(f=>fFilter==="all"||f.c===fFilter).map(f=>
-    '<button class="tile" type="button" style="background:'+f.bg+'" data-lb="food:'+f.id+'"'+(f.w&&f.w.length?' data-img="food:'+f.id+'"':"")+' aria-label="'+esc(f.n)+'">'+icon(f.ic)+
+    '<button class="tile" type="button" style="background:'+f.bg+'" data-lb="food:'+f.id+'"'+(hasPic("food:"+f.id)?' data-img="food:'+f.id+'"':"")+' aria-label="'+esc(f.n)+'">'+icon(f.ic)+
     (f.pork?'<span class="tag">חזיר</span>':"")+'<span class="cap"><b>'+esc(f.n)+'</b><span class="de" style="text-align:right">'+esc(f.de)+'</span></span></button>').join("");
 }
 $("#ff").addEventListener("click",e=>{const b=e.target.closest("[data-ff]");if(!b)return;fFilter=b.getAttribute("data-ff");renderCurrent()});
 
 /* ---------- stay ---------- */
-$("#stay-ill").innerHTML=scene("house","night");
+$("#stay-ill").innerHTML=scene("house","night")+'<span class="cam">נויטשטאדט · להמחשה</span>';
+paint($("#stay-ill"),{t:FP(HOUSE_IMG,500)},640);
 $("#pax").innerHTML=PEOPLE.map((p,i)=>'<div><i>'+p.i+'</i><span>'+p.n+'<small class="de" style="text-align:right">'+p.en+' · P'+(i+1)+'</small></span></div>').join("");
 $("#home-addr").value=S.get("homeAddr","");
 function updHome(){const q=homeQ();$("#home-waze").href=waze(q);$("#home-gmap").href=gmap(q);$("#nav-home").href=waze(q)}
@@ -1198,6 +1278,43 @@ $("#todo").addEventListener("change",e=>{const c=e.target.closest("[data-todo]")
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
   if(!$("#showde").hidden){$("#showde").hidden=true}else if(!$("#cp").hidden){$("#cp").hidden=true}else if(!$("#who-sheet").hidden){$("#who-sheet").hidden=true}
   else if(!$("#sheet").hidden){$("#sheet").hidden=true}else if(!$("#lb").hidden){$("#lb").hidden=true}unlockIfFree()});
+
+/* ---------- photo credits ---------- */
+$("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li><a target="_blank" rel="noopener" href="'+FPAGE(PHOTO[k])+'">'+esc(r?r.n:k)+'</a>'+(ILLUS[k]?' <small class="note">(להמחשה)</small>':"")+'</li>'}).join("")+
+  '<li><a target="_blank" rel="noopener" href="'+FPAGE(HOUSE_IMG)+'">הדירה: נויטשטאדט</a> <small class="note">(להמחשה)</small></li>'+
+  '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
+
+/* ---------- updates: every installed copy checks version.json ---------- */
+const APP_VERSION="1.1";
+$("#ver-no").textContent="גרסה "+APP_VERSION;
+const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
+function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
+let lastChk=0;
+async function checkUpdate(manual){
+  if(!onPages){if(manual)toast("בדיקת עדכונים עובדת באפליקציה המותקנת");return}
+  if(!manual&&Date.now()-lastChk<30000)return;lastChk=Date.now();
+  try{const res=await fetch("version.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw new Error("http "+res.status);const j=await res.json();
+    if(j&&isNewer(j.version,APP_VERSION)){$("#upd-t").textContent="יש גרסה חדשה ("+j.version+")";$("#upd-n").textContent=(j.notes||"")+" הנתונים שלכם נשמרים.";$("#upd").hidden=false}
+    else if(manual)toast("יש לכם את הגרסה האחרונה ("+APP_VERSION+")")}
+  catch(e){if(manual)toast("אין חיבור לאינטרנט כרגע")}}
+async function applyUpdate(){const b=$("#upd-go");b.disabled=true;b.textContent="מעדכן…";
+  try{if("serviceWorker" in navigator){const reg=await navigator.serviceWorker.getRegistration();
+      if(reg){await reg.update().catch(()=>{});const nw=reg.installing||reg.waiting;
+        if(nw)await new Promise(r=>{navigator.serviceWorker.addEventListener("controllerchange",r,{once:true});if(reg.waiting)reg.waiting.postMessage({type:"skip"});setTimeout(r,5000)})}}}
+  catch(e){}
+  location.reload()}
+$("#upd-go").addEventListener("click",applyUpdate);
+$("#upd-x").addEventListener("click",()=>{$("#upd").hidden=true});
+$("#ver-chk").addEventListener("click",()=>checkUpdate(true));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate(false)});
+window.addEventListener("online",()=>checkUpdate(false));
+setTimeout(()=>checkUpdate(false),2500);
+setInterval(()=>{if(document.visibilityState==="visible")checkUpdate(false)},30*60000);
+
+/* ---------- keep all photos on the phone for offline (once per version) ---------- */
+if(onPages&&"serviceWorker" in navigator&&!S.get("warm:"+APP_VERSION,false))setTimeout(()=>{
+  navigator.serviceWorker.ready.then(reg=>{if(!reg.active)return;
+    reg.active.postMessage({type:"warm",urls:Object.values(PHOTO).concat([HOUSE_IMG,PLANE_IMG]).map(f=>FP(f,500))});S.set("warm:"+APP_VERSION,true)}).catch(()=>{})},5000);
 
 /* ---------- router ---------- */
 const VIEWS=["today","plan","places","food","stay","tools"];
