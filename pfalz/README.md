@@ -30,3 +30,12 @@ If `sw.js` changes, also raise its `VERSION` (`pfalz-v3`, …).
 ## Photos
 
 Every place and dish shows a fixed photo from Wikimedia Commons (`PHOTO` in `app.html`), loaded on the phone and saved for offline use the first time the app opens with internet. If a photo can't load (for example inside the Claude artifact, which blocks outside images), the hand-drawn illustration stays. Credits with links to each file's author and licence are in the Tools tab.
+
+## Trip journal (version 1.3)
+
+A "יומן" tab and a "＋ רגע" button on every screen. Everything is kept on the phone in IndexedDB (no server, no cost):
+- Moments: a voice recording (up to a minute), a sentence, a mood, and photos. Each one gets the time, the current stop of the plan and, if allowed, the phone's location.
+- "תמונות מהגלריה": pick all of the day's photos; the app reads the time and GPS written in each photo, assigns it to a stop, hides near-identical shots, and picks the best ones (8/15/30 a day).
+- Two modes: automatic, or an evening summary (photos, text, the moment of the day) at a chosen time. "לקבע" freezes a day.
+- The daily story plays the chosen photos in trip order with captions, the day's voice notes and generated music.
+- "שליחת היום" shares the text and up to 10 photos; "שמירת גיבוי" makes one HTML file with the whole journal.
