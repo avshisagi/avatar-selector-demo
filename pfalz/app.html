@@ -366,6 +366,19 @@ body.locked .fab{display:none}
 .st-card .btn{color:var(--ink)}
 .st-x{position:absolute;top:calc(22px + env(safe-area-inset-top,0px));left:12px;z-index:4;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:1.3rem;cursor:pointer}
 .st-hint{position:absolute;top:calc(24px + env(safe-area-inset-top,0px));right:14px;z-index:4;font-size:.8rem;background:rgba(0,0,0,.45);padding:4px 10px;border-radius:999px}
+.tl-t{all:unset;cursor:pointer;font-weight:800;line-height:1.35;-webkit-tap-highlight-color:transparent}
+.tl-t:focus-visible{outline:2px solid var(--wine);outline-offset:2px;border-radius:4px}
+.tl-t .go{color:var(--wine);font-weight:800;margin-inline-start:6px;font-size:1.1em}
+li.flash .body{animation:flashbg 1.9s ease-out}
+@keyframes flashbg{0%,40%{background:var(--wine-soft)}}
+.backchip{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:7;border:0;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:800;font-size:.95rem;padding:0 16px;min-height:46px;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer}
+body.locked .backchip{display:none}
+#st-flights,#st-car,#st-home{scroll-margin-top:96px}
+.lb-ctx{margin:0;font-weight:800}
+.lb-steps{margin:0;padding-inline-start:20px;display:grid;gap:6px}
+.lb-kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.lb-kv dt{font-weight:800}.lb-kv dd{margin:0}
+.lb-jr{display:grid;gap:8px;justify-items:start}.lb-jr .jr-grid{width:100%}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:40;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -457,7 +470,7 @@ body.locked .fab{display:none}
 <section class="view" id="v-stay" data-view="stay" hidden>
   <div><h2 class="v">בית, טיסות ורכב</h2><p class="lede">כל פרטי ההזמנות במקום אחד.</p></div>
 
-  <div class="card stay">
+  <div class="card stay" id="st-home">
     <div class="ill" id="stay-ill" aria-hidden="true"></div>
     <div class="pad">
       <div><span class="chip">הוזמן ✓</span><h3 style="margin-top:6px">הדירה בנויטשטאדט</h3><span class="sub de">Bright, spacious holiday home for feeling good</span></div>
@@ -480,7 +493,7 @@ body.locked .fab{display:none}
     </div>
   </div>
 
-  <div class="card" style="display:grid;gap:10px">
+  <div class="card" id="st-flights" style="display:grid;gap:10px">
     <div class="row sp"><h3>טיסות לופטהנזה</h3><button class="btn sm" type="button" id="copy-pnr">העתק קוד</button></div>
     <div class="row"><span class="eyebrow">קוד הזמנה</span><span class="pnr de" id="pnr" data-priv="pnr"></span></div>
     <div>
@@ -494,7 +507,7 @@ body.locked .fab{display:none}
     </ul>
   </div>
 
-  <div class="card" style="display:grid;gap:10px">
+  <div class="card" id="st-car" style="display:grid;gap:10px">
     <div class="row sp"><h3>רכב שכור · Europcar</h3><span class="chip">הוזמן ✓</span></div>
     <div class="row"><span class="eyebrow">מספר הזמנה</span><span class="pnr de" style="font-size:1.05rem" data-priv="ecar"></span></div>
     <dl class="kv">
@@ -741,6 +754,7 @@ body.locked .fab{display:none}
     <a href="#tools"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>כלים</a>
   </div>
 </nav>
+<button class="backchip" type="button" id="backchip" hidden></button>
 <button class="fab" type="button" id="fab" aria-label="רגע חדש ביומן">＋ רגע</button>
 <input type="file" id="mo-file" accept="image/*" multiple class="vh-file" tabindex="-1" aria-hidden="true">
 <input type="file" id="jr-file" accept="image/*" multiple class="vh-file" tabindex="-1" aria-hidden="true">
@@ -1144,7 +1158,7 @@ function hydrate(root){if(!root)return;$$("[data-img]",root).forEach(el=>{if(el.
 function homeQ(){const a=(S.get("homeAddr","")||"").trim();return a||"Neustadt an der Weinstraße"}
 
 /* ---------- lightbox ---------- */
-function openLB(key){const r=byKey(key);if(!r)return;const isFood=key.startsWith("food:");
+function openLB(key,ctx){const r=byKey(key);if(!r)return;if(!ctx)lbItem=null;const isFood=key.startsWith("food:");
   lbIll=isFood?'<div class="tile" style="background:'+r.bg+'">'+icon(r.ic)+'</div>':'<div class="ill">'+scene(r.sc,r.t)+'</div>';
   const pf=PHOTO[key];
   $("#lb-pic").innerHTML=pf?'<div class="gal" id="gal"><figure>'+phImg(pf,960,"lbp")+'</figure></div>':lbIll;
@@ -1156,8 +1170,9 @@ function openLB(key){const r=byKey(key);if(!r)return;const isFood=key.startsWith
     '<button class="btn" type="button" data-add="'+key+'">+ הוסף למסלול</button>'+
     '<a class="btn" target="_blank" rel="noopener" href="'+gimg(isFood?r.de:r.de+" "+(r.a==="heid"?"Heidelberg":""))+'">תמונות אמיתיות ↗</a>'+
     (r.tel?'<a class="btn" href="tel:'+r.tel.replace(/\s/g,"")+'">התקשר</a>':"");
+  if(ctx){$("#lb-body").insertAdjacentHTML("afterbegin",ctxHTML(ctx.di,ctx.it));$("#lb-body").insertAdjacentHTML("beforeend",jrStopHTML(ctx.di,ctx.it));const ad=$("#lb-acts [data-add]");if(ad)ad.remove();$("#lb-acts").insertAdjacentHTML("beforeend",momentBtn(ctx.di,ctx.it))}
   $("#lb-count").textContent="";$("#lb-credit").innerHTML="";$("#lb-nav").hidden=true;
-  $("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();
+  const lbWas=!$("#lb").hidden;$("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();if(!lbWas)ovPush();if(ctx)jrHydrate($("#lb-body"));
   const tok=++lbTok;
   resolveImg(key).then(async v=>{if(!v||tok!==lbTok)return;
     if(!v.file){const src=await loadFirst([sized(v.o,1024),v.t]);if(!src||tok!==lbTok)return;
@@ -1186,7 +1201,7 @@ function updCount(){const g=$("#gal");if(!g){$("#lb-count").textContent="";$("#l
 function galStep(d){const g=$("#gal");if(g)g.scrollBy({left:d*g.clientWidth,behavior:"smooth"})}
 $("#lb-prev").addEventListener("click",()=>galStep(-1));$("#lb-next").addEventListener("click",()=>galStep(1));
 document.addEventListener("keydown",e=>{if($("#lb").hidden)return;if(e.key==="ArrowLeft")galStep(-1);else if(e.key==="ArrowRight")galStep(1)});
-function closeLB(){$("#lb").hidden=true;lbTok++;unlockIfFree()}
+function closeLB(fromPop){$("#lb").hidden=true;lbTok++;unlockIfFree();if(fromPop!==true)ovPop()}
 $("#lb-close").addEventListener("click",closeLB);
 
 /* ---------- add sheet ---------- */
@@ -1229,7 +1244,7 @@ function itemHTML(di,it){
   return '<li class="'+(st?"st-"+st:"")+'" data-id="'+esc(it.id)+'">'+
     '<button class="time num" type="button" data-act="edit" aria-label="שינוי שעה: '+esc(it.h)+'">'+esc(it.t||"—")+'</button>'+
     '<span class="dot"><i aria-hidden="true">'+(st==="done"?"✓":st==="skip"?"✕":"")+'</i></span>'+
-    '<div class="body"><div class="ib"><div><b>'+esc(it.h)+'</b>'+(it.d?'<p>'+esc(it.d)+'</p>':"")+'</div>'+(thumbKey?picHTML(thumbKey,"th"):"")+'</div>'+
+    '<div class="body"><div class="ib"><div><button class="tl-t" type="button" data-pd="'+esc(it.id)+'">'+esc(it.h)+'<span class="go" aria-hidden="true">‹</span></button>'+(it.d?'<p>'+esc(it.d)+'</p>':"")+'</div>'+(thumbKey?picHTML(thumbKey,"th"):"")+'</div>'+
     '<div class="row acts">'+
       '<button class="st ok" type="button" data-st="done" aria-pressed="'+(st==="done")+'"><span>✓ עשינו</span></button>'+
       '<button class="st no" type="button" data-st="skip" aria-pressed="'+(st==="skip")+'"><span>✕ ויתרנו</span></button>'+
@@ -1302,7 +1317,7 @@ function renderToday(){
   if(next&&ti>=0&&ti<DAYS.length){const pl=next.p&&byKey("place:"+next.p);
     nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):(()=>{const f=/LH69|טיס|נחית|שדה התעופה|צ׳ק-אין|רכב|Europcar|דלק/.test(next.h+" "+(next.d||""))?PLANE_IMG:(firstP?PHOTO["place:"+firstP.p]:null);
       return '<div class="ill'+(f?" hp":"")+'" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+(f?phImg(f,500):"")+'</div>'})())+
-      '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3>'+esc(next.h)+'</h3>'+
+      '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3><button class="tl-t" type="button" data-pd="'+esc(next.id)+'">'+esc(next.h)+'<span class="go" aria-hidden="true">‹</span></button></h3>'+
       '<div class="row" style="margin-top:6px"><a class="btn sm" href="#plan">שינוי בתוכנית</a>'+(pl?'<a class="btn sm primary" target="_blank" rel="noopener" href="'+waze(pl.q)+'">נווט</a>':"")+'</div></div></div>'}
   else nc.hidden=true;
 
@@ -1452,7 +1467,7 @@ $("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li>
   '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
 
 /* ---------- updates: every installed copy checks version.json ---------- */
-const APP_VERSION="1.3";
+const APP_VERSION="1.4";
 $("#ver-no").textContent="גרסה "+APP_VERSION;
 const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
 function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
@@ -1640,7 +1655,7 @@ function getGeo(){return new Promise(res=>{if(!jcfg.geo||!navigator.geolocation)
 /* ---------- a new moment ---------- */
 const MOODS=["😍","😄","😌","😮","😋","🥶"];
 let mo=null;
-function openMoment(){const di=curDay(),now=bParts(Date.now()),st=stationFor(di,now.hm);
+function openMoment(o){const di=o&&o.di!=null&&DAYS[o.di]?o.di:curDay(),now=bParts(Date.now()),st=o&&o.st?o.st:stationFor(di,now.hm);
   mo={files:[],voice:null,dur:0,mood:null,di};
   $("#mo-st").innerHTML=plan[di].map(it=>'<option value="'+it.id+'"'+(it.id===st?" selected":"")+'>'+esc((it.t?it.t+" · ":"")+it.h)+'</option>').join("");
   $("#mo-txt").value="";$("#mo-aud").hidden=true;$("#mo-aud").removeAttribute("src");$("#mo-rec-del").hidden=true;
@@ -1671,7 +1686,7 @@ async function saveMoment(){if(recCur){toast("קודם עוצרים את ההק�
   if(me==null){toast("קודם בוחרים מי מחזיק את הטלפון");openWho();return}
   if(!jrLoaded)await jrLoad;if(!jrOk){toast("אין כאן אחסון ליומן. פותחים את האפליקציה המותקנת.");return}
   const sv=$("#mo-save");sv.disabled=true;sv.textContent="שומר…";askPersist();
-  try{const now=Date.now(),b=bParts(now);let di=dayOfYmd(b.ymd);if(di<0)di=curDay();
+  try{const now=Date.now(),b=bParts(now);let di=mo.di!=null?mo.di:dayOfYmd(b.ymd);if(di<0)di=curDay();
     const st=$("#mo-st").value||stationFor(di,b.hm),g=await getGeo(),id="n"+now.toString(36);
     const note={id,kind:"note",day:di,st,ts:now,hm:b.hm,by:me,text:txt,mood:mo.mood,lat:g?g[0]:null,lng:g?g[1]:null,hasA:!!mo.voice,dur:mo.dur||0};
     if(mo.voice)await jrBlobPut(id+":a",mo.voice);
@@ -1737,7 +1752,7 @@ function renderJournal(){if(jDay==null)jDay=curDay();
   if(!groups.length)h+='<div class="card jr-empty"><b>עוד אין כאן תמונות או רגעים</b><p class="note" style="margin:6px 0 0">מצלמים כרגיל במצלמה של הטלפון. בערב לוחצים "תמונות מהגלריה" ומסמנים את כל התמונות של היום, והיומן מסדר אותן לפי התחנות. כדי להקליט או לכתוב משהו בכל רגע, לוחצים על "＋ רגע".</p><p class="note" style="margin:6px 0 0">באייפון, כדי שגם המקום של כל תמונה יישמר: בבוחר התמונות לוחצים "אפשרויות" ומפעילים "מיקום".</p></div>';
   groups.forEach(g=>{const key=g.it?g.it.id:"_",open=!!jOpen[key],pick=g.p.filter(x=>x.pick).sort(byTs),rest=g.p.filter(x=>!x.pick).sort(byTs);
     const show=open?pick.concat(rest):(pick.length?pick:rest.slice(0,3)),more=g.p.length-show.length;
-    h+='<article class="card jr-st"><header class="row sp" style="flex-wrap:nowrap"><h4>'+(g.it&&g.it.t?'<span class="num">'+esc(g.it.t)+'</span>':'')+esc(g.it?g.it.h:"עוד רגעים")+'</h4>'+(g.p.length?'<span class="note" style="white-space:nowrap">'+g.p.filter(x=>x.pick).length+'/'+g.p.length+'</span>':'')+'</header>';
+    h+='<article class="card jr-st"><header class="row sp" style="flex-wrap:nowrap"><h4>'+(g.it&&g.it.t?'<span class="num">'+esc(g.it.t)+'</span>':'')+(g.it?'<button class="tl-t" type="button" data-pd="'+esc(g.it.id)+'">'+esc(g.it.h)+'<span class="go" aria-hidden="true">‹</span></button>':'עוד רגעים')+'</h4>'+(g.p.length?'<span class="note" style="white-space:nowrap">'+g.p.filter(x=>x.pick).length+'/'+g.p.length+'</span>':'')+'</header>';
     if(show.length)h+='<div class="jr-grid">'+show.map(p=>phTile(p)).join("")+(more>0?'<button type="button" class="jr-more" data-jopen="'+key+'">+'+more+'</button>':'')+'</div>';
     if(open&&g.p.length>3)h+='<button type="button" class="btn sm ghost" data-jopen="'+key+'">רק התמונות שביומן</button>';
     g.n.forEach(n=>{h+=noteHTML(n,lk)});h+='</article>'});
@@ -1758,6 +1773,7 @@ function renderJrToday(){const c=$("#jr-today");if(!c)return;const ti=todayIndex
 document.addEventListener("click",e=>{const b=e.target.closest("[data-jr]");if(!b||b.disabled)return;const a=b.getAttribute("data-jr");
   const di=b.closest("#v-today")?curDay():(jDay==null?curDay():jDay);
   if(a==="moment")openMoment();
+  else if(a==="moment-st")openMoment({di:+b.getAttribute("data-di"),st:b.getAttribute("data-stid")});
   else if(a==="import")jrPickPhotos();
   else if(a==="story")playStory(di);
   else if(a==="summary")openSummary(di);
@@ -1790,13 +1806,13 @@ async function playNote(id,btn){const was=jrAudio&&jrAudio.id;stopNoteAudio();if
 
 /* ---------- photo viewer ---------- */
 let pvList=[],pvI=0;
-function openPv(id){const p=jrItems.find(i=>i.id===id);if(!p)return;pvList=dayPhotos(p.day).sort(stOrder(p.day));pvI=Math.max(0,pvList.findIndex(x=>x.id===id));$("#pv").hidden=false;lock();pvShow()}
+function openPv(id){const p=jrItems.find(i=>i.id===id);if(!p)return;pvList=dayPhotos(p.day).sort(stOrder(p.day));pvI=Math.max(0,pvList.findIndex(x=>x.id===id));const was=!$("#pv").hidden;$("#pv").hidden=false;lock();if(!was)ovPush();pvShow()}
 function pvShow(){const p=pvList[pvI];if(!p){closePv();return}const im=$("#pv-img");im.removeAttribute("src");jrUrl(p.id).then(u=>{if(u&&pvList[pvI]===p)im.src=u});
   const lk=isLocked(p.day),w=PEOPLE[p.by];
   $("#pv-meta").textContent=(pvI+1)+" מתוך "+pvList.length+" · "+p.hm+(w?" · "+w.n:"")+(lk?" · היום מקובע":"");
   const pk=$("#pv-pick");pk.textContent=p.pick?"✓ ביומן":"+ ליומן";pk.classList.toggle("primary",!!p.pick);pk.disabled=lk;
   $("#pv-st").innerHTML=plan[p.day].map(it=>'<option value="'+it.id+'"'+(it.id===p.st?' selected':'')+'>'+esc((it.t?it.t+" · ":"")+it.h)+'</option>').join("");$("#pv-st").disabled=lk;$("#pv-del").disabled=lk}
-function closePv(){$("#pv").hidden=true;unlockIfFree();renderCurrent()}
+function closePv(fromPop){$("#pv").hidden=true;unlockIfFree();if(fromPop!==true)ovPop();if($("#lb").hidden)renderCurrent()}
 $("#pv-x").addEventListener("click",closePv);
 $("#pv-prev").addEventListener("click",()=>{if(pvI>0){pvI--;pvShow()}});
 $("#pv-next").addEventListener("click",()=>{if(pvI<pvList.length-1){pvI++;pvShow()}});
@@ -1853,14 +1869,14 @@ function makeMusic(ctx,mood){const M={calm:{bpm:64,ch:[[48,55,59,64],[45,52,57,6
   return {duck(len){const t=ctx.currentTime;out.gain.cancelScheduledValues(t);out.gain.setTargetAtTime(0.05,t,0.15);out.gain.setTargetAtTime(LV,t+len,0.5)},
     stop(){alive=false;clearInterval(iv);try{out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setTargetAtTime(0,ctx.currentTime,0.25)}catch(e){}}}}
 let ST=null;
-async function playStory(di){if(!jrLoaded)await jrLoad;const ph=dayPicked(di);if(!ph.length){toast("עוד אין תמונות ביומן של היום");return}
-  stopNoteAudio();if(ST)stClose();
+async function playStory(di,noPush){if(!jrLoaded)await jrLoad;const ph=dayPicked(di);if(!ph.length){toast("עוד אין תמונות ביומן של היום");return}
+  stopNoteAudio();const stWas=!$("#story").hidden;if(ST)stClose(true);
   const AC=window.AudioContext||window.webkitAudioContext;let ctx=null;try{if(AC){ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{})}}catch(e){ctx=null}
   const slides=[{k:"intro",dur:3600}].concat(ph.map(p=>({k:"ph",p,dur:3600})),[{k:"outro",dur:5000}]);
   const st={di,slides,i:-1,ctx,mus:null,timer:0,paused:false,start:0,left:0,flip:false,voices:{},srcs:[],ended:false};ST=st;
   $("#st-bars").innerHTML=slides.map(()=>'<i><b></b></i>').join("");$("#st-cap").hidden=true;$("#st-hint").hidden=true;
   $("#st-card").hidden=false;$("#st-card").innerHTML=introHTML(di);$("#st-a").className="";$("#st-b").className="";
-  $("#story").hidden=false;lock();
+  $("#story").hidden=false;lock();if(!stWas&&!noPush)ovPush();
   jrUrl(ph[0].id);
   if(ctx){for(const n of dayNotes(di).filter(n=>n.hasA)){try{const b=await jrBlobGet(n.id+":a");if(!b)continue;const ab=await b.arrayBuffer();
       st.voices[n.id]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej))}catch(e){}}}
@@ -1892,10 +1908,10 @@ function stToggle(){const st=ST;if(!st||st.ended||st.i<0)return;const b=$$("#st-
     if(st.ctx)st.ctx.suspend().catch(()=>{});$$("#st-a,#st-b").forEach(x=>x.style.animationPlayState="paused");$("#st-hint").textContent="עצור · נגיעה ממשיכה";$("#st-hint").hidden=false}
   else{st.paused=false;if(st.ctx)st.ctx.resume().catch(()=>{});$$("#st-a,#st-b").forEach(x=>x.style.animationPlayState="running");
     if(b){void b.offsetWidth;b.style.transition="width "+st.left+"ms linear";b.style.width="100%"}st.start=Date.now();st.timer=setTimeout(()=>stGo(st.i+1),st.left);$("#st-hint").hidden=true}}
-function stClose(){const st=ST;ST=null;if(st){clearTimeout(st.timer);if(st.mus)st.mus.stop();st.srcs.forEach(s=>{try{s.stop()}catch(e){}});if(st.ctx)setTimeout(()=>{try{st.ctx.close()}catch(e){}},400)}
+function stClose(fromPop){const st=ST;ST=null;if(fromPop!==true&&!$("#story").hidden)ovPop();if(st){clearTimeout(st.timer);if(st.mus)st.mus.stop();st.srcs.forEach(s=>{try{s.stop()}catch(e){}});if(st.ctx)setTimeout(()=>{try{st.ctx.close()}catch(e){}},400)}
   $("#story").hidden=true;$$("#st-a,#st-b").forEach(x=>{x.className="";x.removeAttribute("src")});unlockIfFree()}
 $("#story").addEventListener("click",e=>{if(e.target.closest("#st-x")){stClose();return}const b=e.target.closest("[data-st]");
-  if(b){const a=b.getAttribute("data-st"),di=ST?ST.di:curDay();if(a==="close")stClose();else{stClose();playStory(di)}return}stToggle()});
+  if(b){const a=b.getAttribute("data-st"),di=ST?ST.di:curDay();if(a==="close")stClose();else{stClose(true);playStory(di,true)}return}stToggle()});
 
 /* ---------- sending the day, and a backup file of the whole journal ---------- */
 const jShare={};
@@ -1927,6 +1943,76 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 loadWx();
 window.__jr={items:()=>jrItems,stName,jd,ST:()=>ST,exp:()=>jExport,render:()=>renderCurrent()};
 
+/* ---------- details of every stop in the plan, and coming back to the same place ---------- */
+const VIEW_BACK={today:"חזרה למסך היום",plan:"חזרה למסלול",journal:"חזרה ליומן",places:"חזרה למקומות",food:"חזרה לאוכל",stay:"חזרה להזמנות",tools:"חזרה לכלים"};
+const FLIGHTS={
+  LH695:{from:"נתב״ג, טרמינל 3",to:"פרנקפורט, טרמינל 1",dep:"07:20",arr:"11:00",date:"ה׳ 10.12",depQ:"Ben Gurion Airport Terminal 3",
+    steps:["בנתב״ג, טרמינל 3: מגיעים שלוש שעות לפני ההמראה.","כבודה: Economy Light. לכל נוסע טרולי עד 8 ק״ג ותיק אישי, בלי מזוודה לבטן.","בנחיתה בפרנקפורט, טרמינל 1: ביקורת דרכונים, ויוצאים. אין מזוודות לחכות להן.","איסוף הרכב: Europcar ב-Airport City Mall, אזור A (T1), ב-12:00."]},
+  LH694:{from:"פרנקפורט, טרמינל 1",to:"נתב״ג, טרמינל 3",dep:"14:10",arr:"19:20",date:"א׳ 13.12",depQ:"Frankfurt Airport Terminal 1",
+    steps:["הצ׳ק-אין באפליקציה של לופטהנזה נפתח 23 שעות לפני ההמראה. אז בוחרים ארבעה מושבים צמודים.","בקבוקי יין לא עולים לתא הנוסעים. מי שקונה יין מוסיף מזוודה דרך Manage booking.","מתדלקים ומחזירים את הרכב ל-Europcar עד 12:00, באותה תחנה שבה אספנו.","בטרמינל 1: צ׳ק-אין, בידוק וביקורת דרכונים. מגיעים שלוש שעות לפני ההמראה."]}};
+function itemKind(it){const h=it.h||"",t=h+" "+(it.d||"");
+  if(/LH\s?69\d/.test(t)||/טיס/.test(h))return "flight";if(/צ׳ק-אין|בידוק/.test(h))return "airport";if(/תדלוק|דלק/.test(h))return "fuel";
+  if(/Europcar|הרכב/.test(h))return "car";if(/נסיעה|יציאה מהדירה|חזרה לדירה/.test(h))return "drive";if(/דירה|ארוחת|אריזה|התארגנות/.test(h))return "home";return "other"}
+function driveDest(di,it){const t=it.h+" "+(it.d||"");if(/לדירה|הביתה/.test(t))return {q:homeQ(),n:"הדירה",img:HOUSE_IMG};
+  if(/שדה התעופה|לשדה/.test(t))return {q:"Frankfurt Airport Terminal 1",n:"שדה התעופה, טרמינל 1",img:PLANE_IMG};
+  const its=plan[di],i=its.indexOf(it);for(let k=i+1;k<its.length;k++){const p=its[k].p&&byKey("place:"+its[k].p);if(p)return {q:p.q,n:p.n,de:p.de,key:"place:"+its[k].p}}return null}
+function ctxHTML(di,it){const s=status[it.id];return '<p class="lb-ctx">במסלול: '+esc(dayLabel(di))+(it.t?' · '+esc(it.t):'')+(s==="done"?' · ✓ עשינו':s==="skip"?' · ✕ ויתרנו':'')+'</p>'+(it.d?'<p style="margin:0">'+esc(it.d)+'</p>':'')}
+function jrStopHTML(di,it){if(!jrLoaded)return "";const ph=jrItems.filter(i=>i.kind==="photo"&&!i.dup&&i.st===it.id).sort((a,b)=>((b.pick?1:0)-(a.pick?1:0))||a.ts-b.ts),nt=jrItems.filter(i=>i.kind==="note"&&i.st===it.id);
+  if(!ph.length&&!nt.length)return "";
+  return '<div class="lb-jr"><b>ביומן, מהתחנה הזאת</b>'+(ph.length?'<div class="jr-grid">'+ph.slice(0,6).map(p=>phTile(p)).join("")+'</div>':'')+
+    '<button class="btn sm" type="button" data-gojr="'+di+'">'+(nt.length?nt.length+' רגעים · ':'')+'ליומן של היום</button></div>'}
+const momentBtn=(di,it)=>'<button class="btn" type="button" data-jr="moment-st" data-di="'+di+'" data-stid="'+esc(it.id)+'">＋ רגע כאן</button>';
+let lbItem=null;
+function openItem(id){const f=findItem(id);if(!f)return;const di=f.di,it=f.it;lbItem=it.id;
+  if(it.p&&byKey("place:"+it.p)){openLB("place:"+it.p,{di,it});return}
+  if(it.f&&byKey("food:"+it.f)){openLB("food:"+it.f,{di,it});return}
+  openInfo(di,it)}
+function openInfo(di,it){const k=itemKind(it),W=(q,l)=>'<a class="btn primary" target="_blank" rel="noopener" href="'+waze(q)+'">'+esc(l||"Waze")+'</a><a class="btn" target="_blank" rel="noopener" href="'+gmap(q)+'">Google Maps</a>';
+  let img=null,ill="town",sub="",body="",acts="";
+  if(k==="flight"||k==="airport"){const fm=(it.h+" "+(it.d||"")).match(/LH\s?\d{3}/),fn=fm?fm[0].replace(/\s/,""):(k==="airport"?"LH694":"LH695"),F=FLIGHTS[fn];img=PLANE_IMG;ill="plane";
+    sub=fn+(F?" · "+F.date+" · המראה "+F.dep+", נחיתה "+F.arr:"");
+    if(F)body+='<dl class="lb-kv"><dt>המראה</dt><dd>'+F.dep+' · '+esc(F.from)+'</dd><dt>נחיתה</dt><dd>'+F.arr+' · '+esc(F.to)+'</dd></dl><b>מה עושים בשדה</b><ol class="lb-steps">'+F.steps.map(s=>'<li>'+esc(s)+'</li>').join("")+'</ol>';
+    const pnr=privV("pnr");if(pnr)body+='<p style="margin:0"><b>קוד ההזמנה:</b> <span class="de">'+esc(pnr)+'</span></p>';
+    acts='<a class="btn primary" target="_blank" rel="noopener" href="https://www.google.com/search?q='+fn+'+flight+status">סטטוס הטיסה עכשיו ↗</a>'+(F?'<a class="btn" target="_blank" rel="noopener" href="'+waze(F.depQ)+'">Waze לטרמינל</a>':'')+(pnr?'<button class="btn" type="button" data-copy-pnr>העתקת הקוד</button>':'')+'<button class="btn" type="button" data-go="#stay" data-anchor="st-flights">הטיסות בהזמנות</button>'}
+  else if(k==="car"){sub="Europcar · Frankfurt Airport T1";const ec=privV("ecar");
+    body='<dl class="lb-kv"><dt>רכב</dt><dd>VW Tayron או דומה, אוטומט, עם צמיגי חורף</dd><dt>איסוף</dt><dd>ה׳ 10.12, 12:00 · Airport City Mall, אזור A (T1)</dd><dt>החזרה</dt><dd>א׳ 13.12 עד 12:00, באותה תחנה, עם מיכל מלא</dd><dt>נהג</dt><dd>אבשי בלבד</dd><dt>להביא</dt><dd>רישיון ישראלי ובינלאומי, וכרטיס אשראי פיזי על שם אבשלום (פיקדון €300)</dd>'+(ec?'<dt>מספר הזמנה</dt><dd class="de">'+esc(ec)+'</dd>':'')+'</dl><p class="tip">איחור של יותר מ-29 דקות בהחזרה עולה יום השכרה נוסף.</p>';
+    acts=W("Europcar Frankfurt Airport Terminal 1","Waze ל-Europcar")+'<button class="btn" type="button" data-go="#stay" data-anchor="st-car">הרכב בהזמנות</button>'}
+  else if(k==="fuel"){sub="Tankstelle · Frankfurt Flughafen";body='<p class="tip">מחזירים את הרכב עם מיכל מלא, אז מתדלקים בתחנה הקרובה לשדה.</p>';acts=W("Tankstelle Frankfurt Flughafen","Waze לתחנת דלק")}
+  else if(k==="drive"){ill="rhine";const d=driveDest(di,it);if(d){sub="יעד: "+(d.de||d.n);img=d.key?PHOTO[d.key]||null:d.img||null;acts=W(d.q,"Waze ל"+d.n)+(d.key?'<button class="btn" type="button" data-lb="'+d.key+'">על '+esc(d.n)+'</button>':'')}}
+  else if(k==="home"){img=HOUSE_IMG;ill="house";sub="Neustadt an der Weinstraße";body='<p class="tip">צ׳ק-אין מ-15:00, צ׳ק-אאוט עד 11:00.</p>';acts=W(homeQ(),"Waze לדירה")+'<button class="btn" type="button" data-go="#stay" data-anchor="st-home">הדירה בהזמנות</button>'}
+  lbIll='<div class="ill">'+scene(ill,"day")+'</div>';
+  $("#lb-pic").innerHTML=img?'<div class="gal" id="gal"><figure>'+phImg(img,960,"lbp")+'</figure></div>':lbIll;
+  $("#lb-title").textContent=it.h;$("#lb-de").textContent=sub;
+  $("#lb-body").innerHTML=ctxHTML(di,it)+body+jrStopHTML(di,it);
+  $("#lb-acts").innerHTML=acts+momentBtn(di,it);
+  $("#lb-count").textContent="";$("#lb-nav").hidden=true;
+  $("#lb-credit").innerHTML=img?'צילום להמחשה: <a target="_blank" rel="noopener" href="'+esc(FPAGE(img))+'">ויקישיתוף</a>':"";
+  lbTok++;const was=!$("#lb").hidden;$("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();if(!was)ovPush();jrHydrate($("#lb-body"))}
+document.addEventListener("click",e=>{const pd=e.target.closest("[data-pd]");if(pd){e.preventDefault();openItem(pd.getAttribute("data-pd"));return}
+  const go=e.target.closest("[data-go]");if(go){goWithReturn(go.getAttribute("data-go"),lbItem,go.getAttribute("data-anchor"));return}
+  const gj=e.target.closest("[data-gojr]");if(gj){jDay=+gj.getAttribute("data-gojr");goWithReturn("#journal",lbItem);return}
+  if(e.target.closest("[data-copy-pnr]")){copyText(privV("pnr"),"הקוד הועתק");return}});
+$("#lb-body").addEventListener("click",e=>{const pv=e.target.closest("[data-pv]");if(pv)openPv(pv.getAttribute("data-pv"))});
+
+/* the phone's back button closes an open window first; every tab keeps its scroll place */
+let histOv=0,skipPop=0,returnTo=null,flashId=null,jumpTo=null,lastView=null;const scrollMem={};
+function ovPush(){try{history.pushState({ov:1},"",location.href);histOv++}catch(e){}}
+function ovPop(){if(histOv>0){histOv--;skipPop++;try{history.back()}catch(e){skipPop--}}}
+window.addEventListener("popstate",()=>{if(skipPop>0){skipPop--;return}
+  const open=!$("#story").hidden||!$("#pv").hidden||!$("#lb").hidden;if(open&&histOv>0)histOv--;
+  if(!$("#story").hidden)stClose(true);else if(!$("#pv").hidden)closePv(true);else if(!$("#lb").hidden)closeLB(true)});
+window.addEventListener("scroll",()=>{if(lastView&&!document.body.classList.contains("locked"))scrollMem[lastView]=window.scrollY},{passive:true});
+function goWithReturn(hash,itemId,anchor){const v=cur();returnTo={view:v,y:scrollMem[v]!=null?scrollMem[v]:window.scrollY,item:itemId||null};jumpTo=anchor||null;
+  if(!$("#lb").hidden){$("#lb").hidden=true;lbTok++;if(histOv>0)histOv--;unlockIfFree();location.replace(hash)}else location.hash=hash}
+$("#backchip").addEventListener("click",()=>{if(returnTo)location.hash="#"+returnTo.view});
+$("nav.tabs").addEventListener("click",e=>{const a=e.target.closest("a");if(!a)return;returnTo=null;if(a.getAttribute("href")==="#"+cur()){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"})}});
+function afterNav(){const v=cur();if(returnTo&&returnTo.view===v){flashId=returnTo.item;scrollMem[v]=returnTo.y;returnTo=null}
+  const y=scrollMem[v]||0,anchor=jumpTo;jumpTo=null;renderBackChip();
+  requestAnimationFrame(()=>{const el=anchor&&document.getElementById(anchor);if(el)el.scrollIntoView({block:"start"});else window.scrollTo(0,y);
+    if(flashId){const li=document.querySelector('li[data-id="'+flashId+'"]');flashId=null;if(li){li.classList.add("flash");setTimeout(()=>li.classList.remove("flash"),1900)}}})}
+function renderBackChip(){const b=$("#backchip"),show=!!(returnTo&&returnTo.view!==cur());b.hidden=!show;if(show)b.textContent="→ "+VIEW_BACK[returnTo.view]}
+
+
 /* ---------- router ---------- */
 const VIEWS=["today","plan","journal","places","food","stay","tools"];
 const cur=()=>{const v=(location.hash||"").replace("#","");return VIEWS.includes(v)?v:"today"};
@@ -1934,8 +2020,8 @@ function renderCurrent(){const v=cur();
   $$("section.view").forEach(s=>{s.hidden=s.getAttribute("data-view")!==v});
   $$("nav.tabs a").forEach(a=>{if(a.getAttribute("href")==="#"+v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   const fn={today:()=>{renderToday();renderJrToday()},plan:renderPlan,journal:renderJournal,places:renderPlaces,food:renderFood,stay:renderAddr,tools:()=>{fillExpForm();renderExp();renderTodo()}}[v];if(fn)fn();
-  hydrate($("#v-"+v))}
-window.addEventListener("hashchange",()=>{$("#lb").hidden=true;$("#sheet").hidden=true;unlockIfFree();renderCurrent();window.scrollTo(0,0)});
+  hydrate($("#v-"+v));lastView=v;renderBackChip()}
+window.addEventListener("hashchange",()=>{if(!$("#lb").hidden){$("#lb").hidden=true;lbTok++;if(histOv>0)histOv--}$("#sheet").hidden=true;unlockIfFree();renderCurrent();afterNav()});
 tick();setInterval(tick,30000);
 renderCurrent();
 }
