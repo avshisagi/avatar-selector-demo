@@ -3,8 +3,9 @@
    the saved copy is used offline.
    version.json: never cached, so every phone can see when a new version is out.
    Photos (Wikimedia) and fonts: kept on the phone after the first load and served from there.
+   The face model for the journal (face-api on jsdelivr, a fixed version): downloaded once and kept, like the photos.
    Flight alerts: shows the notifications the alerts server sends, and opens the app on tap. */
-const VERSION = "pfalz-v4";
+const VERSION = "pfalz-v5";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
@@ -49,7 +50,8 @@ self.addEventListener("activate", (e) => {
 
 const isPhotoOrFont = (u) =>
   PHOTO_HOSTS.includes(u.hostname) || u.hostname.endsWith(".wikipedia.org") || u.hostname === "fonts.gstatic.com";
-const cacheable = (u) => u.origin === self.location.origin || u.hostname === "fonts.googleapis.com" || isPhotoOrFont(u);
+const isFaceLib = (u) => u.hostname === "cdn.jsdelivr.net" && u.pathname.startsWith("/npm/@vladmandic/face-api@");
+const cacheable = (u) => u.origin === self.location.origin || u.hostname === "fonts.googleapis.com" || isPhotoOrFont(u) || isFaceLib(u);
 
 /* the page asks to download all photos once, so they work without internet */
 async function warm(urls) {
@@ -111,7 +113,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith(
     caches.open(RUNTIME).then(async (c) => {
       const hit = (await c.match(req)) || (await caches.match(req));
-      if (hit && isPhotoOrFont(url)) return hit;
+      if (hit && (isPhotoOrFont(url) || isFaceLib(url))) return hit;
       const net = fetch(req)
         .then((res) => {
           if (res.ok || res.type === "opaque") c.put(req, res.clone());

@@ -383,6 +383,27 @@ body.locked .backchip{display:none}
 .live .note{font-size:.85rem}
 #push-card,#push-today{display:grid;gap:10px}
 #push-card[hidden],#push-today[hidden]{display:none}
+.jr-ppl{margin:6px 0 0;font-size:.88rem;color:var(--muted);font-weight:600}
+.jr-who{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.jr-who .fcs{display:grid;gap:6px;justify-items:center}
+.jr-who canvas{width:96px;height:96px;border-radius:50%;background:var(--line);display:block}
+.jr-who canvas.sm{width:44px;height:44px}
+.jr-who .fcs{grid-template-columns:auto auto;grid-template-areas:"a a" "b c"}
+.jr-who .fcs canvas:first-child{grid-area:a}
+.jr-who .row{gap:6px}
+.pv-ppl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pv-ppl button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font-weight:700;cursor:pointer}
+.pv-ppl button[aria-pressed="true"]{background:#f2bd62;border-color:#f2bd62;color:#2a1018}
+.vx{display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(64px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.vx-stage{width:min(100%,40vh);aspect-ratio:9/16;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.vx-stage canvas,.vx-stage video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
+.vx-info{width:min(100%,420px);display:grid;gap:8px;text-align:center}
+.vx-info .note{color:#d9c9cd}
+.vx-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.vx-bar i{display:block;height:100%;width:0;background:#f2bd62;transition:width .25s linear}
+.vx-info .row{justify-content:center}
+.vx-info .btn{color:var(--ink)}
+.vx-info .btn.primary{color:#fff}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:40;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -724,8 +745,14 @@ body.locked .backchip{display:none}
   <div class="pv-bar">
     <div class="note" id="pv-meta" style="color:#e9dfe2"></div>
     <div class="row" style="flex-wrap:nowrap"><button class="btn sm" type="button" id="pv-pick"></button><select id="pv-st" aria-label="התחנה של התמונה"></select></div>
+    <div class="pv-ppl" id="pv-ppl"></div>
     <div class="pv-nav"><button type="button" id="pv-prev" aria-label="הקודמת">›</button><button type="button" id="pv-del" style="font-size:.9rem">מחיקה מהיומן</button><button type="button" id="pv-next" aria-label="הבאה">‹</button></div>
   </div>
+</div>
+
+<div class="overlay vx" id="vx" hidden role="dialog" aria-label="שמירת הסרטון">
+  <div class="vx-stage" id="vx-stage"></div>
+  <div class="vx-info"><b id="vx-h" style="font-size:1.15rem"></b><div class="vx-bar" id="vx-prog"><i id="vx-bar"></i></div><p class="note" id="vx-s" style="margin:0"></p><div class="row" id="vx-acts"></div></div>
 </div>
 
 <div class="overlay story" id="story" hidden role="dialog" aria-label="סרטון היום">
@@ -1474,7 +1501,7 @@ $("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li>
   '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
 
 /* ---------- updates: every installed copy checks version.json ---------- */
-const APP_VERSION="1.5";
+const APP_VERSION="1.6";
 $("#ver-no").textContent="גרסה "+APP_VERSION;
 const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
 function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
@@ -1524,7 +1551,7 @@ let jrItems=[],jrLoaded=false,jrOk=true;
 const jrLoad=jrTx("items","readonly",s=>s.getAll()).then(a=>{jrItems=Array.isArray(a)?a:[];jrLoaded=true}).catch(()=>{jrLoaded=true;jrOk=false});
 const jrUrls={};
 function jrUrl(k){if(jrUrls[k])return Promise.resolve(jrUrls[k]);return jrBlobGet(k).then(b=>b?(jrUrls[k]=URL.createObjectURL(b)):null).catch(()=>null)}
-function jrHydrate(root){$$("img[data-k]",root).forEach(im=>{const k=im.getAttribute("data-k");im.removeAttribute("data-k");jrUrl(k).then(u=>{if(u)im.src=u})})}
+function jrHydrate(root){$$("img[data-k]",root).forEach(im=>{const k=im.getAttribute("data-k");im.removeAttribute("data-k");jrUrl(k).then(u=>{if(u)im.src=u})});$$("canvas[data-fc]",root).forEach(cv=>{faceCropDraw(cv)})}
 function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!S.get("jr:persist",false))navigator.storage.persist().then(()=>S.set("jr:persist",true)).catch(()=>{})}catch(e){}}
 
 /* settings and per-day state */
@@ -1614,7 +1641,7 @@ function autoPick(di){if(isLocked(di))return [];const N=+jcfg.n||15,ph=jrItems.f
   ph.forEach(p=>{if(p.man)return;const v=chosen.has(p);if(!!p.pick!==v){p.pick=v;ch.push(p)}});return ch}
 const dayPhotos=di=>jrItems.filter(i=>i.day===di&&i.kind==="photo"&&!i.dup);
 function stOrder(di){const ord=new Map(plan[di].map((it,k)=>[it.id,k]));return (a,b)=>((ord.has(a.st)?ord.get(a.st):99)-(ord.has(b.st)?ord.get(b.st):99))||a.ts-b.ts}
-const dayPicked=di=>dayPhotos(di).filter(p=>p.pick).sort(stOrder(di));
+const dayPicked=di=>dayPhotos(di).filter(p=>p.pick).sort(byTs);
 const dayNotes=di=>jrItems.filter(i=>i.day===di&&i.kind==="note").sort(byTs);
 
 /* weather: free service, no key */
@@ -1624,7 +1651,7 @@ function loadWx(){const c=S.get("jr:wx",null);if(c&&Date.now()-c.at<3*36e5)retur
   wxP=fetch("https://api.open-meteo.com/v1/forecast?latitude=49.35&longitude=8.14&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Europe%2FBerlin&start_date="+DAYS[0].date+"&end_date="+DAYS[DAYS.length-1].date)
     .then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.daily)return c;const o={at:Date.now(),d:{}},dl=j.daily,codes=dl.weather_code||dl.weathercode||[];
       (dl.time||[]).forEach((t,i)=>{o.d[t]={c:codes[i],hi:dl.temperature_2m_max[i],lo:dl.temperature_2m_min[i]}});S.set("jr:wx",o);return o}).catch(()=>c).finally(()=>{wxP=null});return wxP}
-function wxLine(di,plain){const w=S.get("jr:wx",null),d=w&&w.d&&w.d[DAYS[di].date];if(!d||d.hi==null)return "";const l=WXL(d.c);return (l?(plain?"":l[0]+" ")+l[1]+", ":"")+Math.round(d.lo)+"°–"+Math.round(d.hi)+"°"}
+function wxLine(di,plain){const w=S.get("jr:wx",null),d=w&&w.d&&w.d[DAYS[di].date];if(!d||d.hi==null)return "";const l=WXL(d.c);return (l?(plain?"":l[0]+" ")+l[1]+", ":"")+"\u2066"+Math.round(d.lo)+"°–"+Math.round(d.hi)+"°\u2069"}
 
 /* the day's text, written from the plan, the photos and the moments */
 const ORD=["היום הראשון","היום השני","היום השלישי","היום הרביעי"];
@@ -1701,7 +1728,7 @@ async function saveMoment(){if(recCur){toast("קודם עוצרים את ההק�
     await jrPut(note);jrItems.push(note);
     for(const f of mo.files){try{sv.textContent="שומר תמונות…";await addPhotoFile(f,di,st,{mid:id,pick:true,man:true})}catch(e){}}
     await jrPutMany(autoPick(di));
-    mo.voice=null;closeMo();toast("נשמר ביומן ✓");renderCurrent()}
+    mo.voice=null;closeMo();toast("נשמר ביומן ✓");renderCurrent();setTimeout(faceRun,300)}
   catch(e){toast("השמירה נכשלה");sv.disabled=false;sv.textContent="שמירה ביומן"}}
 
 /* ---------- photos of the day from the gallery ---------- */
@@ -1720,7 +1747,7 @@ async function jrImport(files){if(!jrLoaded)await jrLoad;
   $("#imp-h").textContent=add?"התמונות ביומן ✓":"לא נוספו תמונות";
   $("#imp-s").textContent=add+" תמונות נוספו"+(had?" · "+had+" כבר היו ביומן":"")+(out?" · "+out+" מחוץ לימי הטיול":"")+(bad?" · "+bad+" לא נקראו":"");
   $("#imp-res").innerHTML=lines?'<ul style="margin:0;padding-inline-start:20px;display:grid;gap:6px">'+lines+'</ul>':"";$("#imp-res").hidden=!lines;$("#imp-ok").hidden=false;
-  const ds=Object.keys(days).map(Number);if(ds.length)jDay=ds.includes(curDay())?curDay():ds[0];renderCurrent()}
+  const ds=Object.keys(days).map(Number);if(ds.length)jDay=ds.includes(curDay())?curDay():ds[0];renderCurrent();if(add)setTimeout(faceRun,300)}
 $("#imp-ok").addEventListener("click",()=>{$("#imp").hidden=true;unlockIfFree();if(cur()!=="journal")location.hash="#journal"});
 
 /* ---------- the journal tab ---------- */
@@ -1734,8 +1761,16 @@ function settingsHTML(){const tm=[];for(let m=19*60;m<=23*60+30;m+=30)tm.push(pa
   '<div class="field"><label for="jr-n">תמונות ליום ביומן</label><select id="jr-n">'+[[8,"מעט (8)"],[15,"רגיל (15)"],[30,"הרבה (30)"]].map(o=>'<option value="'+o[0]+'"'+(+jcfg.n===o[0]?' selected':'')+'>'+o[1]+'</option>').join("")+'</select></div></div>'+
   '<div class="two"><div class="field"><label for="jr-mus">מוזיקה לסרטון</label><select id="jr-mus">'+[["calm","רגועה"],["happy","שמחה"],["festive","חגיגית"],["none","בלי מוזיקה"]].map(o=>'<option value="'+o[0]+'"'+(jcfg.music===o[0]?' selected':'')+'>'+o[1]+'</option>').join("")+'</select></div>'+
   '<label class="chk"><input type="checkbox" id="jr-geo"'+(jcfg.geo?' checked':'')+'>לשמור מיקום ברגעים</label></div>'+
+  '<label class="chk"><input type="checkbox" id="jr-faces"'+(jcfg.faces?' checked':'')+'>לזהות מי בתמונות (בטלפון בלבד)</label>'+
+  '<p class="note" style="margin:-6px 0 0">כך הסרטון דואג שכל אחד יופיע. בפעם הראשונה מורידים מודל של כ-13MB, ושום תמונה לא יוצאת מהטלפון.</p>'+
   '<p class="note" id="jr-usage" style="margin:0">כל היומן נשמר רק בטלפון הזה, ולכן כדאי לשמור גיבוי בסוף כל יום.</p>'+
   '<button class="btn" type="button" data-jr="export">'+(jExport?'הקובץ מוכן: לחצו לשמירה':'שמירת גיבוי של היומן לקובץ')+'</button></div>'}
+/* the day in the order things happened: a new block each time the stop changes */
+function dayRuns(di,ph,nt){const known=new Set(plan[di].map(i=>i.id)),all=ph.map(p=>({t:p.ts,p})).concat(nt.map(n=>({t:n.ts,n}))).sort((a,b)=>a.t-b.t),runs=[];
+  all.forEach(x=>{const o=x.p||x.n,st=known.has(o.st)?o.st:"_";let r=runs[runs.length-1];
+    if(!r||r.st!==st){r={st,it:plan[di].find(i=>i.id===st)||null,p:[],n:[],hm:o.hm,key:st+"@"+o.ts};runs.push(r)}
+    if(x.p)r.p.push(x.p);else r.n.push(x.n)});
+  return runs}
 function renderJournal(){if(jDay==null)jDay=curDay();
   $("#jr-setup").hidden=!!jcfg.mode;
   $("#jr-days").innerHTML=DAYS.map((d,i)=>'<button type="button" data-jday="'+i+'" aria-pressed="'+(i===jDay)+'">יום '+(i+1)+' · '+d.dow+' '+(+d.date.slice(8))+'.12</button>').join("");
@@ -1746,26 +1781,29 @@ function renderJournal(){if(jDay==null)jDay=curDay();
   let h='<div class="card jr-head"><div class="row sp"><span class="eyebrow">'+esc(dayLabel(di))+'</span>'+(lk?'<span class="chip">מקובע ✓</span>':'<span class="chip hot">פתוח</span>')+'</div>'+
     '<h3 style="margin-top:4px">'+esc(d.title)+'</h3><p class="note" style="margin:4px 0 0" id="jr-wx">'+esc(wxLine(di))+'</p>'+
     '<p class="jr-stats">'+ph.length+' תמונות · '+pk.length+' ביומן · '+nt.length+' רגעים'+(nDup?' · '+nDup+' כמעט זהות הוסתרו':'')+'</p>'+
-    '<div class="jr-acts"><button class="btn primary" type="button" data-jr="import">תמונות מהגלריה</button><button class="btn" type="button" data-jr="story"'+(pk.length?'':' disabled')+'>▶ סרטון היום</button>'+
+    '<p class="jr-ppl" id="jr-ppl"'+(pplLine(di)?'':' hidden')+'>'+esc(pplLine(di))+'</p>'+
+    '<div class="jr-acts"><button class="btn primary" type="button" data-jr="import">תמונות מהגלריה</button><button class="btn" type="button" data-jr="story"'+(ph.length?'':' disabled')+'>▶ סרטון היום</button>'+
     (lk?'<button class="btn" type="button" data-jr="reopen">פתיחה לעריכה</button>':'<button class="btn wine" type="button" data-jr="'+(ev?"summary":"lock")+'">'+(ev?"סיכום ערב":"לקבע את היום")+'</button>')+
-    '<button class="btn" type="button" data-jr="share"'+(pk.length||nt.length?'':' disabled')+'>שליחת היום</button></div></div>';
+    '<button class="btn" type="button" data-jr="share"'+(pk.length||nt.length?'':' disabled')+'>שליחת היום</button>'+
+    '<button class="btn" type="button" data-jr="video" style="grid-column:1/-1"'+(ph.length?'':' disabled')+'>🎬 הסרטון כקובץ, לשליחה בוואטסאפ</button></div></div>';
+  h+=whoCardHTML();
   if(eveningDue(di))h+='<div class="card jr-due"><b>הגיע הזמן לסיכום היום</b><p class="note" style="margin:4px 0 10px">שלושה מסכים קצרים: התמונות, הטקסט ורגע היום. בסוף מקבעים את היום ורואים את הסרטון.</p><button class="btn wine" type="button" data-jr="summary">לסיכום</button></div>';
   else if(autoReady(di)&&!lk)h+='<div class="card jr-due"><b>היומן והסרטון של היום מוכנים</b><p class="note" style="margin:4px 0 10px">הם ממשיכים להתעדכן אם מוסיפים עוד תמונות או רגעים.</p><button class="btn wine" type="button" data-jr="story">▶ צפייה בסרטון</button></div>';
   const txt=dayText(di);
   h+='<div class="card"><div class="row sp"><h3>מה היה היום</h3>'+(lk?'':'<button class="btn sm" type="button" data-jr="edit">'+(jEdit?'שמירה':'עריכה')+'</button>')+'</div>'+
     (jEdit&&!lk?'<textarea id="jr-ta" style="margin-top:8px">'+esc(txt)+'</textarea>'+(o.text!=null?'<button class="btn sm ghost" type="button" data-jr="redraft" style="margin-top:8px">חזרה לטקסט האוטומטי</button>':'')
       :'<p class="jr-text">'+esc(txt)+'</p>'+(o.text==null&&!lk?'<p class="note" style="margin:8px 0 0">הטקסט נכתב לבד מהמסלול, מהתמונות ומהרגעים, ומתעדכן במהלך היום. אפשר לערוך אותו.</p>':''))+'</div>';
-  const groups=[];plan[di].forEach(it=>{const p=ph.filter(x=>x.st===it.id),n=nt.filter(x=>x.st===it.id);if(p.length||n.length)groups.push({it,p,n})});
-  const known=new Set(plan[di].map(i=>i.id)),op=ph.filter(x=>!known.has(x.st)),on=nt.filter(x=>!known.has(x.st));if(op.length||on.length)groups.push({it:null,p:op,n:on});
+  const groups=dayRuns(di,ph,nt);
   if(!groups.length)h+='<div class="card jr-empty"><b>עוד אין כאן תמונות או רגעים</b><p class="note" style="margin:6px 0 0">מצלמים כרגיל במצלמה של הטלפון. בערב לוחצים "תמונות מהגלריה" ומסמנים את כל התמונות של היום, והיומן מסדר אותן לפי התחנות. כדי להקליט או לכתוב משהו בכל רגע, לוחצים על "＋ רגע".</p><p class="note" style="margin:6px 0 0">באייפון, כדי שגם המקום של כל תמונה יישמר: בבוחר התמונות לוחצים "אפשרויות" ומפעילים "מיקום".</p></div>';
-  groups.forEach(g=>{const key=g.it?g.it.id:"_",open=!!jOpen[key],pick=g.p.filter(x=>x.pick).sort(byTs),rest=g.p.filter(x=>!x.pick).sort(byTs);
-    const show=open?pick.concat(rest):(pick.length?pick:rest.slice(0,3)),more=g.p.length-show.length;
-    h+='<article class="card jr-st"><header class="row sp" style="flex-wrap:nowrap"><h4>'+(g.it&&g.it.t?'<span class="num">'+esc(g.it.t)+'</span>':'')+(g.it?'<button class="tl-t" type="button" data-pd="'+esc(g.it.id)+'">'+esc(g.it.h)+'<span class="go" aria-hidden="true">‹</span></button>':'עוד רגעים')+'</h4>'+(g.p.length?'<span class="note" style="white-space:nowrap">'+g.p.filter(x=>x.pick).length+'/'+g.p.length+'</span>':'')+'</header>';
+  groups.forEach(g=>{const key=g.key,open=!!jOpen[key],pick=g.p.filter(x=>x.pick);
+    const show=open?g.p:(pick.length?pick:g.p.slice(0,3)),more=g.p.length-show.length;
+    h+='<article class="card jr-st"><header class="row sp" style="flex-wrap:nowrap"><h4>'+(g.hm?'<span class="num">'+esc(g.hm)+'</span>':'')+(g.it?'<button class="tl-t" type="button" data-pd="'+esc(g.it.id)+'">'+esc(g.it.h)+'<span class="go" aria-hidden="true">‹</span></button>':'עוד רגעים')+'</h4>'+(g.p.length?'<span class="note" style="white-space:nowrap">'+g.p.filter(x=>x.pick).length+'/'+g.p.length+'</span>':'')+'</header>';
     if(show.length)h+='<div class="jr-grid">'+show.map(p=>phTile(p)).join("")+(more>0?'<button type="button" class="jr-more" data-jopen="'+key+'">+'+more+'</button>':'')+'</div>';
     if(open&&g.p.length>3)h+='<button type="button" class="btn sm ghost" data-jopen="'+key+'">רק התמונות שביומן</button>';
     g.n.forEach(n=>{h+=noteHTML(n,lk)});h+='</article>'});
   h+='<details class="card jr-set"><summary>הגדרות היומן וגיבוי</summary>'+settingsHTML()+'</details>';
   body.innerHTML=h;jrHydrate(body);
+  if(jcfg.faces&&!faceBusy&&faceTodo().length)setTimeout(faceRun,600);
   loadWx().then(()=>{const s=$("#jr-wx");if(s)s.textContent=wxLine(di)});
   try{if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{const u=$("#jr-usage");if(u&&e&&e.usage)u.textContent="היומן נשמר רק בטלפון הזה (כ-"+Math.max(1,Math.round(e.usage/1048576))+"MB), ולכן כדאי לשמור גיבוי בסוף כל יום."})}catch(e){}}
 function renderJrToday(){const c=$("#jr-today");if(!c)return;const ti=todayIndex();if(ti<0){c.hidden=true;return}c.hidden=false;
@@ -1784,6 +1822,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-jr]");if(!
   else if(a==="moment-st")openMoment({di:+b.getAttribute("data-di"),st:b.getAttribute("data-stid")});
   else if(a==="import")jrPickPhotos();
   else if(a==="story")playStory(di);
+  else if(a==="video")exportVideo(di);
   else if(a==="summary")openSummary(di);
   else if(a==="lock"){if(!confirm("לקבע את היום? הבחירה של היום והסרטון יינעלו כמו שהם."))return;const o=jd(di);o.locked=true;o.open=false;o.at=Date.now();setJd(di,o);toast("היום קובע ✓");renderCurrent()}
   else if(a==="reopen"){if(!confirm("לפתוח את היום לעריכה?"))return;const o=jd(di);o.locked=false;o.open=true;setJd(di,o);renderCurrent()}
@@ -1792,6 +1831,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-jr]");if(!
   else if(a==="share")shareDay(di,b);
   else if(a==="export")exportJournal(b)});
 $("#v-journal").addEventListener("click",e=>{
+  const wb=e.target.closest("[data-fwho]");if(wb){whoAnswer(wb.getAttribute("data-fwho"));return}
   const dy=e.target.closest("[data-jday]");if(dy){jDay=+dy.getAttribute("data-jday");jEdit=false;renderJournal();return}
   const md=e.target.closest("[data-jmode]");if(md){jcfg.mode=md.getAttribute("data-jmode");saveJcfg();toast(jcfg.mode==="auto"?"היומן ינוהל אוטומטית":"סיכום ערב ב-"+jcfg.time);renderJournal();return}
   const op=e.target.closest("[data-jopen]");if(op){const k=op.getAttribute("data-jopen");jOpen[k]=!jOpen[k];renderJournal();return}
@@ -1803,7 +1843,8 @@ $("#v-journal").addEventListener("change",e=>{const t=e.target;
   if(t.id==="jr-time"){jcfg.time=t.value;saveJcfg();renderCurrent()}
   else if(t.id==="jr-n"){jcfg.n=+t.value;saveJcfg();const ch=[];DAYS.forEach((_,i)=>ch.push(...autoPick(i)));jrPutMany(ch).catch(()=>{});renderJournal()}
   else if(t.id==="jr-mus"){jcfg.music=t.value;saveJcfg()}
-  else if(t.id==="jr-geo"){jcfg.geo=t.checked;saveJcfg()}});
+  else if(t.id==="jr-geo"){jcfg.geo=t.checked;saveJcfg()}
+  else if(t.id==="jr-faces"){jcfg.faces=t.checked;saveJcfg();if(t.checked)faceRun();renderJournal()}});
 
 /* playing a voice note */
 let jrAudio=null;
@@ -1814,17 +1855,19 @@ async function playNote(id,btn){const was=jrAudio&&jrAudio.id;stopNoteAudio();if
 
 /* ---------- photo viewer ---------- */
 let pvList=[],pvI=0;
-function openPv(id){const p=jrItems.find(i=>i.id===id);if(!p)return;pvList=dayPhotos(p.day).sort(stOrder(p.day));pvI=Math.max(0,pvList.findIndex(x=>x.id===id));const was=!$("#pv").hidden;$("#pv").hidden=false;lock();if(!was)ovPush();pvShow()}
+function openPv(id){const p=jrItems.find(i=>i.id===id);if(!p)return;pvList=dayPhotos(p.day).sort(byTs);pvI=Math.max(0,pvList.findIndex(x=>x.id===id));const was=!$("#pv").hidden;$("#pv").hidden=false;lock();if(!was)ovPush();pvShow()}
 function pvShow(){const p=pvList[pvI];if(!p){closePv();return}const im=$("#pv-img");im.removeAttribute("src");jrUrl(p.id).then(u=>{if(u&&pvList[pvI]===p)im.src=u});
   const lk=isLocked(p.day),w=PEOPLE[p.by];
   $("#pv-meta").textContent=(pvI+1)+" מתוך "+pvList.length+" · "+p.hm+(w?" · "+w.n:"")+(lk?" · היום מקובע":"");
   const pk=$("#pv-pick");pk.textContent=p.pick?"✓ ביומן":"+ ליומן";pk.classList.toggle("primary",!!p.pick);pk.disabled=lk;
+  $("#pv-ppl").innerHTML=pvPplHTML(p);
   $("#pv-st").innerHTML=plan[p.day].map(it=>'<option value="'+it.id+'"'+(it.id===p.st?' selected':'')+'>'+esc((it.t?it.t+" · ":"")+it.h)+'</option>').join("");$("#pv-st").disabled=lk;$("#pv-del").disabled=lk}
 function closePv(fromPop){$("#pv").hidden=true;unlockIfFree();if(fromPop!==true)ovPop();if($("#lb").hidden)renderCurrent()}
 $("#pv-x").addEventListener("click",closePv);
 $("#pv-prev").addEventListener("click",()=>{if(pvI>0){pvI--;pvShow()}});
 $("#pv-next").addEventListener("click",()=>{if(pvI<pvList.length-1){pvI++;pvShow()}});
 $("#pv-pick").addEventListener("click",()=>{const p=pvList[pvI];if(!p||isLocked(p.day))return;p.pick=!p.pick;p.man=true;jrPut(p).catch(()=>{});pvShow()});
+$("#pv-ppl").addEventListener("click",e=>{const b=e.target.closest("[data-pp]");const p=pvList[pvI];if(!b||!p||isLocked(p.day))return;pvTogglePerson(p,+b.getAttribute("data-pp"));pvShow()});
 $("#pv-st").addEventListener("change",e=>{const p=pvList[pvI];if(!p)return;p.st=e.target.value;jrPut(p).catch(()=>{});toast("הועבר לתחנה אחרת")});
 $("#pv-del").addEventListener("click",()=>{const p=pvList[pvI];if(!p||!confirm("למחוק את התמונה מהיומן? בגלריה של הטלפון היא נשארת."))return;
   jrDelAll(p.id).catch(()=>{});jrItems=jrItems.filter(i=>i.id!==p.id);pvList.splice(pvI,1);if(pvI>=pvList.length)pvI=pvList.length-1;if(!pvList.length)closePv();else pvShow()});
@@ -1834,7 +1877,7 @@ let sumDay=0,sumStep=0,sumVoice=null,sumDur=0;
 function openSummary(di){if(!jrLoaded){jrLoad.then(()=>openSummary(di));return}sumDay=di;sumStep=0;sumVoice=null;sumDur=0;$("#sum").hidden=false;lock();renderSum()}
 function closeSum(){recDiscard();$("#sum").hidden=true;unlockIfFree();renderCurrent()}
 function saveSumText(){const ta=$("#sum-ta");if(!ta)return;const o=jd(sumDay),v=ta.value.trim();o.text=v&&v!==autoText(sumDay)?v:null;setJd(sumDay,o)}
-function renderSum(){const di=sumDay,ph=dayPhotos(di).sort(stOrder(di)),pk=ph.filter(p=>p.pick).length;
+function renderSum(){const di=sumDay,ph=dayPhotos(di).sort(byTs),pk=ph.filter(p=>p.pick).length;
   $$("#sum-dots i").forEach((x,k)=>x.classList.toggle("on",k<=sumStep));
   $("#sum-h").textContent=["התמונות של היום","מה היה היום","הרגע של היום"][sumStep];
   let h="";
@@ -1861,12 +1904,12 @@ $("#sum-nav").addEventListener("click",async e=>{const b=e.target.closest("[data
   if(dayPicked(di).length)playStory(di)});
 
 /* ---------- the daily video: photos in the order of the trip, voices and music ---------- */
-function makeMusic(ctx,mood){const M={calm:{bpm:64,ch:[[48,55,59,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]],bell:[3,1,2,0]},
+function makeMusic(ctx,mood,dest,at){const M={calm:{bpm:64,ch:[[48,55,59,64],[45,52,57,60],[41,48,53,57],[43,50,55,62]],bell:[3,1,2,0]},
   happy:{bpm:92,ch:[[48,55,60,64],[43,50,55,59],[45,52,57,60],[41,48,53,57]],bell:[0,1,2,3,2,1]},
   festive:{bpm:104,ch:[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61]],bell:[0,2,1,3,2,3,1,2]}}[mood];if(!M)return null;
-  const out=ctx.createGain(),lp=ctx.createBiquadFilter();out.gain.value=0;lp.type="lowpass";lp.frequency.value=2400;lp.connect(out);out.connect(ctx.destination);
-  const LV=0.22;out.gain.setTargetAtTime(LV,ctx.currentTime,0.8);
-  const beat=60/M.bpm,bar=beat*4,f=m=>440*Math.pow(2,(m-69)/12);let next=ctx.currentTime+0.15,k=0,alive=true;
+  const out=ctx.createGain(),lp=ctx.createBiquadFilter();out.gain.value=0;lp.type="lowpass";lp.frequency.value=2400;lp.connect(out);out.connect(dest||ctx.destination);
+  const LV=0.22,t0=Math.max(ctx.currentTime,at||0);out.gain.setValueAtTime(0,t0);out.gain.setTargetAtTime(LV,t0,0.8);
+  const beat=60/M.bpm,bar=beat*4,f=m=>440*Math.pow(2,(m-69)/12);let next=t0+0.15,k=0,alive=true;
   const tone=(type,m,t,peak,att,rel,dt)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f(m);if(dt)o.detune.value=dt;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.exponentialRampToValueAtTime(0.0001,t+att+rel);o.connect(g);g.connect(lp);o.start(t);o.stop(t+att+rel+0.05)};
   function sched(){if(!alive)return;while(next<ctx.currentTime+1.5){const c=M.ch[k%M.ch.length];
       c.forEach(m=>{tone("triangle",m,next,0.035,0.7,bar+0.3,-6);tone("triangle",m,next,0.035,0.7,bar+0.3,6)});
@@ -1875,27 +1918,28 @@ function makeMusic(ctx,mood){const M={calm:{bpm:64,ch:[[48,55,59,64],[45,52,57,6
       next+=bar;k++}}
   sched();const iv=setInterval(sched,300);
   return {duck(len){const t=ctx.currentTime;out.gain.cancelScheduledValues(t);out.gain.setTargetAtTime(0.05,t,0.15);out.gain.setTargetAtTime(LV,t+len,0.5)},
+    duckAt(t,len){out.gain.setTargetAtTime(0.05,t,0.15);out.gain.setTargetAtTime(LV,t+len,0.5)},
+    fadeAt(t){out.gain.setTargetAtTime(0,t,0.4)},
     stop(){alive=false;clearInterval(iv);try{out.gain.cancelScheduledValues(ctx.currentTime);out.gain.setTargetAtTime(0,ctx.currentTime,0.25)}catch(e){}}}}
 let ST=null;
-async function playStory(di,noPush){if(!jrLoaded)await jrLoad;const ph=dayPicked(di);if(!ph.length){toast("עוד אין תמונות ביומן של היום");return}
+async function playStory(di,noPush){if(!jrLoaded)await jrLoad;const pl=storyPlan(di);if(!pl.n){toast("עוד אין תמונות ביומן של היום");return}
   stopNoteAudio();const stWas=!$("#story").hidden;if(ST)stClose(true);
   const AC=window.AudioContext||window.webkitAudioContext;let ctx=null;try{if(AC){ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{})}}catch(e){ctx=null}
-  const slides=[{k:"intro",dur:3600}].concat(ph.map(p=>({k:"ph",p,dur:3600})),[{k:"outro",dur:5000}]);
-  const st={di,slides,i:-1,ctx,mus:null,timer:0,paused:false,start:0,left:0,flip:false,voices:{},srcs:[],ended:false};ST=st;
+  const slides=pl.slides.map(s=>Object.assign({},s,{dur:Math.round(s.dur*1000)}));
+  const st={di,pl,slides,i:-1,ctx,mus:null,timer:0,paused:false,start:0,left:0,flip:false,voices:{},srcs:[],ended:false};ST=st;
   $("#st-bars").innerHTML=slides.map(()=>'<i><b></b></i>').join("");$("#st-cap").hidden=true;$("#st-hint").hidden=true;
-  $("#st-card").hidden=false;$("#st-card").innerHTML=introHTML(di);$("#st-a").className="";$("#st-b").className="";
+  $("#st-card").hidden=false;$("#st-card").innerHTML=introHTML(di,pl);$("#st-a").className="";$("#st-b").className="";
   $("#story").hidden=false;lock();if(!stWas&&!noPush)ovPush();
-  jrUrl(ph[0].id);
-  if(ctx){for(const n of dayNotes(di).filter(n=>n.hasA)){try{const b=await jrBlobGet(n.id+":a");if(!b)continue;const ab=await b.arrayBuffer();
-      st.voices[n.id]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej))}catch(e){}}}
+  jrUrl(slides[1].p.id);
+  if(ctx){for(const id of pl.voices){try{const b=await jrBlobGet(id+":a");if(!b)continue;const ab=await b.arrayBuffer();
+      st.voices[id]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej))}catch(e){}}}
   if(ST!==st)return;
-  dayNotes(di).filter(n=>st.voices[n.id]).forEach(n=>{const sl=slides.find(s=>s.k==="ph"&&s.p.st===n.st&&!s.v)||(n.best?slides[slides.length-1]:null);if(sl&&!sl.v){sl.v=n.id;sl.dur=Math.max(sl.dur,Math.min(9000,st.voices[n.id].duration*1000+500))}});
   if(ctx&&jcfg.music!=="none")st.mus=makeMusic(ctx,jcfg.music);
   stGo(0)}
-function introHTML(di){const ph=dayPicked(di),sts=new Set(ph.map(p=>p.st)).size;return '<div><span class="st-eye">'+esc(dayLabel(di))+'</span><h2>'+esc(DAYS[di].title)+'</h2>'+(wxLine(di)?'<p>'+esc(wxLine(di))+'</p>':'')+'<p class="st-eye">'+ph.length+' תמונות · '+sts+' תחנות</p></div>'}
+function introHTML(di,pl){pl=pl||storyPlan(di);return '<div><span class="st-eye">'+esc(dayLabel(di))+'</span><h2>'+esc(DAYS[di].title)+'</h2>'+(wxLine(di)?'<p>'+esc(wxLine(di))+'</p>':'')+'<p class="st-eye">'+pl.n+' תמונות · '+pl.nst+' תחנות · '+fmtDur(Math.round(pl.total))+'</p></div>'}
 function outroHTML(di,end){const o=jd(di),nt=dayNotes(di).filter(n=>n.text),q=o.best||(nt.length?nt[nt.length-1].text:""),qn=!o.best&&nt.length?PEOPLE[nt[nt.length-1].by]:null;
   return '<div>'+(q?'<p class="st-q">„'+esc(q)+'”</p>'+(qn?'<p>'+esc(qn.n)+'</p>':''):'<h2>'+(di===DAYS.length-1?"להתראות, פאלץ":"עד מחר")+'</h2>')+
-    '<p class="st-eye" style="margin-top:18px">שגיא בפאלץ · '+esc(dayLabel(di))+'</p>'+(end?'<div class="row"><button class="btn" type="button" data-st="again">▶ שוב</button><button class="btn" type="button" data-st="close">סגירה</button></div>':'')+'</div>'}
+    '<p class="st-eye" style="margin-top:18px">שגיא בפאלץ · '+esc(dayLabel(di))+'</p>'+(end?'<div class="row"><button class="btn" type="button" data-st="again">▶ שוב</button><button class="btn" type="button" data-st="save">🎬 קובץ לשליחה</button><button class="btn" type="button" data-st="close">סגירה</button></div>':'')+'</div>'}
 function stGo(i){const st=ST;if(!st)return;clearTimeout(st.timer);if(i>=st.slides.length){stEnd();return}
   st.i=i;const s=st.slides[i],bars=$$("#st-bars i b");bars.forEach((b,k)=>{b.style.transition="none";b.style.width=k<i?"100%":"0%"});
   void document.body.offsetWidth;if(bars[i]){bars[i].style.transition="width "+s.dur+"ms linear";bars[i].style.width="100%"}
@@ -1903,7 +1947,7 @@ function stGo(i){const st=ST;if(!st)return;clearTimeout(st.timer);if(i>=st.slide
   if(s.k==="ph"){const p=s.p,im=st.flip?$("#st-a"):$("#st-b"),old=st.flip?$("#st-b"):$("#st-a");st.flip=!st.flip;
     jrUrl(p.id).then(u=>{if(ST!==st||st.i!==i||!u)return;im.style.setProperty("--kx",(Math.random()*6-3).toFixed(1)+"%");im.style.setProperty("--ky",(Math.random()*6-3).toFixed(1)+"%");im.style.animationDuration=(s.dur+900)+"ms";
       im.classList.remove("show");void im.offsetWidth;im.src=u;im.classList.add("show");old.classList.remove("show");card.hidden=true});
-    const w=PEOPLE[p.by];cap.innerHTML='<b>'+esc(stName(st.di,p.st))+'</b><span>'+esc(p.hm)+(w?' · '+esc(w.n):'')+'</span>';cap.hidden=false;
+    const w=PEOPLE[p.by],nm=(p.ppl||[]).map(i=>PEOPLE[i]&&PEOPLE[i].n).filter(Boolean);cap.innerHTML='<b>'+esc(stName(st.di,p.st))+'</b><span>'+esc(p.hm)+(nm.length?' · '+esc(joinHe(nm)):w?' · '+esc(w.n):'')+'</span>';cap.hidden=false;
     const nx=st.slides[i+1];if(nx&&nx.k==="ph")jrUrl(nx.p.id)}
   else{cap.hidden=true;$("#st-a").classList.remove("show");$("#st-b").classList.remove("show");card.hidden=false;card.innerHTML=s.k==="intro"?introHTML(st.di):outroHTML(st.di,false)}
   if(s.v)stVoice(s.v,s.dur);
@@ -1919,7 +1963,248 @@ function stToggle(){const st=ST;if(!st||st.ended||st.i<0)return;const b=$$("#st-
 function stClose(fromPop){const st=ST;ST=null;if(fromPop!==true&&!$("#story").hidden)ovPop();if(st){clearTimeout(st.timer);if(st.mus)st.mus.stop();st.srcs.forEach(s=>{try{s.stop()}catch(e){}});if(st.ctx)setTimeout(()=>{try{st.ctx.close()}catch(e){}},400)}
   $("#story").hidden=true;$$("#st-a,#st-b").forEach(x=>{x.className="";x.removeAttribute("src")});unlockIfFree()}
 $("#story").addEventListener("click",e=>{if(e.target.closest("#st-x")){stClose();return}const b=e.target.closest("[data-st]");
-  if(b){const a=b.getAttribute("data-st"),di=ST?ST.di:curDay();if(a==="close")stClose();else{stClose(true);playStory(di,true)}return}stToggle()});
+  if(b){const a=b.getAttribute("data-st"),di=ST?ST.di:curDay();if(a==="close")stClose();else if(a==="save"){stClose();exportVideo(di)}else{stClose(true);playStory(di,true)}return}stToggle()});
+
+/* ---------- who is in each photo: face recognition on the phone ---------- */
+/* A face model (face-api, loaded once from jsdelivr and kept on the phone by the service worker) finds the faces in each
+   journal photo and describes each face with 128 numbers. The first time, the journal asks "who is this?" about faces
+   that repeat; after that it recognizes them by itself. Nothing leaves the phone. */
+const FACE_LIB="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/";
+const FACE_V=1,FT=0.5,FNO=0.45;
+if(jcfg.faces===undefined)jcfg.faces=true;
+let fref=Object.assign({refs:{},no:[]},S.get("faces",{}));
+const saveFref=()=>S.set("faces",fref);
+let faceP=null,faceBusy=false,faceProg=null,faceErr=null,faceErrAt=0,faceAskOff=false,whoCur=null;
+function faceLib(){if(!faceP)faceP=(async()=>{const fa=await import(FACE_LIB+"dist/face-api.esm.js");
+    try{await fa.tf.setBackend("webgl")}catch(e){}if(fa.tf.getBackend()!=="webgl"){try{await fa.tf.setBackend("cpu")}catch(e){}}
+    await fa.tf.ready();const m=FACE_LIB+"model";
+    await Promise.all([fa.nets.ssdMobilenetv1.loadFromUri(m),fa.nets.faceLandmark68Net.loadFromUri(m),fa.nets.faceRecognitionNet.loadFromUri(m)]);
+    return fa})().catch(e=>{faceP=null;throw e});
+  return faceP}
+const faceTodo=()=>jrItems.filter(i=>i.kind==="photo"&&!i.dup&&(i.fc||0)<FACE_V);
+async function faceScan(p,fa){const b=await jrBlobGet(p.id);if(!b){p.fc=FACE_V;p.faces=[];return}
+  const {im,u}=await loadImg(b);
+  try{const s=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    const res=await fa.detectAllFaces(c,new fa.SsdMobilenetv1Options({minConfidence:0.5,maxResults:12})).withFaceLandmarks().withFaceDescriptors();
+    const r4=v=>Math.round(v*10000)/10000;
+    p.faces=res.filter(r=>r.detection.box.width>=36).map(r=>{const bx=r.detection.box;return {b:[bx.x/c.width,bx.y/c.height,bx.width/c.width,bx.height/c.height].map(v=>Math.round(v*1000)/1000),d:Array.from(r.descriptor,r4),p:null,sc:Math.round(r.detection.score*100)/100}});
+    p.fc=FACE_V;c.width=c.height=0}
+  finally{URL.revokeObjectURL(u)}}
+async function faceRun(){if(faceBusy||!jcfg.faces||!jrOk||!jrLoaded)return;if(faceErr&&Date.now()-faceErrAt<5*60000)return;
+  const todo=faceTodo();if(!todo.length)return;
+  faceBusy=true;faceErr=null;faceProg={k:0,n:todo.length};faceUi();
+  try{const fa=await faceLib();todo.sort((a,b)=>b.ts-a.ts);
+    for(const p of todo){if(!jcfg.faces)break;if(p.fc>=FACE_V){faceProg.k++;continue}
+      try{await faceScan(p,fa)}catch(e){p.fc=FACE_V;p.faces=[]}
+      faceMatch([p]);await jrPut(p).catch(()=>{});faceProg.k++;faceUi();await new Promise(r=>setTimeout(r,20))}}
+  catch(e){console.warn("faces",e);faceErr="זיהוי הפנים לא נטען. ננסה שוב כשיהיה אינטרנט.";faceErrAt=Date.now()}
+  finally{faceBusy=false;faceProg=null;if(cur()==="journal")renderJournal();else faceUi()}}
+function fdist(a,b){let s=0;for(let i=0;i<128;i++){const d=a[i]-b[i];s+=d*d}return Math.sqrt(s)}
+function faceWho(d){let best=null,bd=9;for(const k in fref.refs)for(const r of fref.refs[k]){const x=fdist(d,r);if(x<bd){bd=x;best=+k}}
+  let nd=9;for(const r of fref.no||[]){const x=fdist(d,r);if(x<nd)nd=x}
+  if(best!=null&&bd<FT&&bd<=nd)return {p:best,d:bd};if(nd<FNO)return {p:-1,d:nd};return {p:null,d:9}}
+const pplOf=p=>p.pplMan?p.pplMan.slice():[...new Set((p.faces||[]).filter(f=>f.p!=null&&f.p>=0).map(f=>f.p))].sort();
+/* matches faces to the people the app already knows. Returns the photos that changed */
+function faceMatch(list){const ch=[];
+  (list||jrItems.filter(i=>i.kind==="photo"&&i.faces&&i.faces.length)).forEach(p=>{if(!p.faces)return;let changed=false;
+    const r=p.faces.map(f=>f.m?{p:f.p,d:-1}:faceWho(f.d)),seen={};
+    r.forEach((x,i)=>{if(x.p==null||x.p<0)return;const j=seen[x.p];if(j==null){seen[x.p]=i;return}
+      if(r[j].d<=x.d)r[i]={p:null,d:9};else{r[j]={p:null,d:9};seen[x.p]=i}});   // one person at most once in a photo
+    p.faces.forEach((f,i)=>{if(!f.m&&f.p!==r[i].p){f.p=r[i].p;changed=true}});
+    const ppl=pplOf(p);if(JSON.stringify(ppl)!==JSON.stringify(p.ppl||[])){p.ppl=ppl;changed=true}
+    if(changed)ch.push(p)});
+  return ch}
+/* faces nobody named yet, grouped by how alike they are */
+function faceClusters(){const fs=[];jrItems.forEach(p=>{if(p.kind!=="photo"||p.dup||!p.faces)return;p.faces.forEach((f,i)=>{if(f.p==null&&!f.m)fs.push({p,i,f})})});
+  const cl=[];fs.forEach(x=>{let best=null,bd=9;cl.forEach(c=>{const d=fdist(x.f.d,c.c);if(d<bd){bd=d;best=c}});
+    if(best&&bd<FT){best.m.push(x);const n=best.m.length;best.c=best.c.map((v,k)=>v+(x.f.d[k]-v)/n)}else cl.push({c:x.f.d.slice(),m:[x]})});
+  return cl.sort((a,b)=>b.m.length-a.m.length)}
+function whoCardHTML(){if(!jcfg.faces||faceAskOff||faceBusy||!jrLoaded)return "";
+  const named=Object.keys(fref.refs).filter(k=>fref.refs[k].length).length,c=faceClusters().find(c=>c.m.length>=(named>=PEOPLE.length?3:2)||(named<PEOPLE.length&&c.m.some(x=>x.f.b[2]>=0.07)));
+  whoCur=c||null;if(!c)return "";
+  const top=c.m.slice().sort((a,b)=>b.f.b[2]*(b.f.sc||1)-a.f.b[2]*(a.f.sc||1)),seenP=new Set(),show=[];
+  top.forEach(x=>{if(show.length<3&&!seenP.has(x.p.id)){seenP.add(x.p.id);show.push(x)}});
+  return '<div class="card jr-who"><div class="fcs">'+show.map((x,k)=>'<canvas width="'+(k?72:120)+'" height="'+(k?72:120)+'" class="'+(k?'sm':'')+'" data-fc="'+x.p.id+':'+x.i+'"></canvas>').join("")+'</div>'+
+    '<div><b>מי זה?</b><p class="note" style="margin:2px 0 8px">'+(c.m.length>1?'מופיע ב-'+c.m.length+' תמונות. ':'')+'בוחרים פעם אחת, ומכאן היומן מזהה לבד. הכול נעשה בטלפון בלבד.</p>'+
+    '<div class="row">'+PEOPLE.map((w,i)=>'<button class="btn sm" type="button" data-fwho="'+i+'">'+esc(w.n)+'</button>').join("")+
+    '<button class="btn sm ghost" type="button" data-fwho="no">מישהו אחר</button><button class="btn sm ghost" type="button" data-fwho="later">לא עכשיו</button></div></div></div>'}
+async function faceCropDraw(cv){const [id,i]=(cv.getAttribute("data-fc")||"").split(":");cv.removeAttribute("data-fc");
+  const p=jrItems.find(x=>x.id===id),f=p&&p.faces&&p.faces[+i];if(!f)return;const b=await jrBlobGet(id).catch(()=>null);if(!b)return;
+  let L;try{L=await loadImg(b)}catch(e){return}
+  try{const W=L.im.naturalWidth,H=L.im.naturalHeight,[x,y,w,h]=f.b,cx=(x+w/2)*W,cy=(y+h/2)*H,s=Math.max(w*W,h*H)*1.7;
+    cv.getContext("2d").drawImage(L.im,cx-s/2,cy-s/2,s,s,0,0,cv.width,cv.height)}finally{URL.revokeObjectURL(L.u)}}
+function whoAnswer(a){const c=whoCur;whoCur=null;if(a==="later"){faceAskOff=true;renderJournal();return}if(!c)return;
+  const ds=c.m.slice().sort((x,y)=>y.f.b[2]-x.f.b[2]).slice(0,6).map(x=>x.f.d);
+  if(a==="no"){fref.no=(fref.no||[]).concat(ds.slice(0,4)).slice(-60);c.m.forEach(x=>{x.f.p=-1;x.f.m=1})}
+  else{const k=String(+a);fref.refs[k]=(fref.refs[k]||[]).concat(ds).slice(-16);c.m.forEach(x=>{x.f.p=+a;x.f.m=1})}
+  saveFref();const ch=new Set(c.m.map(x=>x.p));c.m.forEach(x=>{x.p.ppl=pplOf(x.p)});faceMatch().forEach(p=>ch.add(p));
+  jrPutMany([...ch]).catch(()=>{});if(a!=="no")toast(PEOPLE[+a].n+" ✓");renderJournal()}
+function pplLine(di){if(!jcfg.faces)return "";if(faceProg)return "מזהה מי בתמונות… "+faceProg.k+" מתוך "+faceProg.n;if(faceErr)return faceErr;
+  const ph=dayPhotos(di).filter(p=>p.fc||p.pplMan);if(!ph.length)return "";
+  if(!ph.some(p=>(p.ppl||[]).length)){const nf=ph.filter(p=>(p.faces||[]).length).length;return nf?"נמצאו פנים ב-"+nf+" תמונות. כדי שהיומן יידע מי זה, עונים על „מי זה?”.":""}
+  return "בתמונות: "+PEOPLE.map((w,i)=>w.n+" "+ph.filter(p=>(p.ppl||[]).includes(i)).length).join(" · ")}
+function faceUi(){const el=$("#jr-ppl");if(el&&jDay!=null){const t=pplLine(jDay);el.textContent=t;el.hidden=!t}}
+/* people in the photo viewer: tap a name to add or remove. Adding someone to a photo with one unknown face teaches the app that face */
+function pvPplHTML(p){const cur=pplOf(p),lk=isLocked(p.day);return '<span class="note" style="color:#e9dfe2">מי בתמונה:</span>'+PEOPLE.map((w,i)=>'<button type="button" data-pp="'+i+'" aria-pressed="'+cur.includes(i)+'"'+(lk?' disabled':'')+'>'+esc(w.n)+'</button>').join("")}
+function pvTogglePerson(p,i){const cur=pplOf(p),on=cur.includes(i),next=on?cur.filter(x=>x!==i):cur.concat(i).sort();
+  if(on)(p.faces||[]).forEach(f=>{if(f.p===i){f.p=null;f.m=1}});
+  else{const free=(p.faces||[]).filter(f=>!(f.p>=0));if(free.length===1){const f=free[0];f.p=i;f.m=1;const k=String(i);fref.refs[k]=(fref.refs[k]||[]).concat([f.d]).slice(-16);saveFref()}}
+  p.pplMan=next;p.ppl=next.slice();const ch=new Set([p]);if(!on)faceMatch().forEach(x=>ch.add(x));jrPutMany([...ch]).catch(()=>{})}
+
+/* ---------- the daily video plan: up to one minute, the main places evenly, everyone in it, in the order things happened ---------- */
+const VID={max:60,intro:3,outro:3.5,min:2.4,base:3.2,maxV:7,target:17};
+const isMainStop=it=>!!it&&itemKind(it)==="other"&&!!(it.p||it.f);
+const vRank=p=>score(p)+0.35*Math.min(3,(p.ppl||[]).length);
+function pickForVideo(di,all,pool,N){
+  const has=(p,i)=>(p.ppl||[]).includes(i),people=PEOPLE.map((_,i)=>i).filter(i=>all.some(p=>has(p,i)));
+  const cand=pool.slice();
+  people.forEach(i=>{if(!cand.some(p=>has(p,i))){const b=all.filter(p=>has(p,i)).sort((a,c)=>vRank(c)-vRank(a))[0];if(b)cand.push(b)}});
+  const main=new Set(plan[di].filter(isMainStop).map(it=>it.id)),groups={};
+  cand.forEach(p=>{const k=p.st||"_";(groups[k]=groups[k]||[]).push(p)});
+  Object.values(groups).forEach(g=>g.sort((a,c)=>vRank(c)-vRank(a)));
+  const keys=Object.keys(groups),mk=keys.filter(k=>main.has(k)),ok=keys.filter(k=>!main.has(k));
+  N=Math.min(N,cand.length);
+  const cap=mk.length?Math.max(3,Math.ceil(1.6*N/mk.length)):N,sel=new Set(),cnt={};
+  const take=k=>{if((cnt[k]||0)>=(main.has(k)?cap:1))return false;const nx=groups[k].find(p=>!sel.has(p));if(!nx)return false;sel.add(nx);cnt[k]=(cnt[k]||0)+1;return true};
+  for(let round=0;sel.size<N;round++){let any=false;
+    for(const k of mk){if(sel.size>=N)break;if(take(k))any=true}
+    if(round===0||!mk.length)for(const k of ok){if(sel.size>=N)break;if(take(k))any=true}
+    if(!any)break}
+  // everyone who was photographed today appears at least once
+  people.forEach(i=>{const S1=[...sel];if(S1.some(p=>has(p,i)))return;
+    const b=cand.filter(p=>has(p,i)&&!sel.has(p)).sort((a,c)=>vRank(c)-vRank(a))[0];if(!b)return;
+    if(sel.size<N){sel.add(b);return}
+    const per={};S1.forEach(p=>{per[p.st]=(per[p.st]||0)+1});
+    const rem=S1.filter(p=>(p.ppl||[]).every(q=>S1.some(x=>x!==p&&has(x,q)))).sort((a,c)=>(per[c.st]-per[a.st])||(vRank(a)-vRank(c)));
+    if(rem[0]){sel.delete(rem[0]);sel.add(b)}});
+  return [...sel]}
+function storyPlan(di){
+  const all=dayPhotos(di).sort(byTs),pk=all.filter(p=>p.pick),pool=pk.length?pk:all;
+  const nts=dayNotes(di).filter(n=>n.hasA),best=nts.filter(n=>n.best).pop()||null,others=nts.filter(n=>!n.best).slice(0,2);
+  const vlen=n=>Math.min(VID.maxV,(+n.dur||4)+0.6);
+  const outro=best?Math.max(VID.outro,vlen(best)):VID.outro,budget=VID.max-VID.intro-outro;
+  const vUse=others.reduce((s,n)=>s+Math.max(VID.base,vlen(n)),0),nMax=others.length+Math.max(1,Math.floor((budget-vUse)/VID.min));
+  const sel=pickForVideo(di,all,pool,Math.min(VID.target,nMax)).sort(byTs);
+  const slides=sel.map(p=>({k:"ph",p,dur:0}));
+  others.forEach(n=>{let bi=-1,bd=Infinity;slides.forEach((s,i)=>{if(s.v)return;const d=Math.abs(s.p.ts-n.ts)+(s.p.st===n.st?0:36e5);if(d<bd){bd=d;bi=i}});
+    if(bi>=0){slides[bi].v=n.id;slides[bi].dur=Math.max(VID.base,vlen(n))}});
+  const used=slides.filter(s=>s.v).reduce((a,s)=>a+s.dur,0),rest=slides.filter(s=>!s.v);
+  const d=rest.length?Math.min(VID.base+0.8,Math.max(VID.min,(budget-used)/rest.length)):0;rest.forEach(s=>{s.dur=d});
+  const out=[{k:"intro",dur:VID.intro}].concat(slides,[{k:"outro",dur:outro,v:best?best.id:null}]);
+  let total=out.reduce((a,s)=>a+s.dur,0);
+  while(total>VID.max+0.01&&rest.length>1){const s=rest.pop();out.splice(out.indexOf(s),1);total-=s.dur}
+  const n=out.filter(s=>s.k==="ph").length;
+  return {slides:out,total,n,nst:new Set(out.filter(s=>s.k==="ph").map(s=>s.p.st)).size,voices:out.filter(s=>s.v).map(s=>s.v)}}
+
+/* ---------- the daily video as a file you can send: MP4 where the phone can make one, otherwise WebM ---------- */
+const VX={w:720,h:1280,fps:30};
+let VXS=null;
+function vxMime(){if(!window.MediaRecorder)return "";for(const m of ["video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/mp4;codecs=avc1,mp4a.40.2","video/mp4;codecs=avc1,opus","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"])try{if(MediaRecorder.isTypeSupported(m))return m}catch(e){}return ""}
+function vxFonts(){const cs=getComputedStyle(document.documentElement);return {d:cs.getPropertyValue("--f-display").trim()||"serif",b:cs.getPropertyValue("--f-body").trim()||"sans-serif"}}
+const faceFocus=p=>{const fs=(p.faces||[]);if(!fs.length)return null;let x=0,y=0;fs.forEach(f=>{x+=f.b[0]+f.b[2]/2;y+=f.b[1]+f.b[3]/2});return [x/fs.length,y/fs.length]};
+function vxImg(st,p){if(st.imgs.has(p.id))return st.imgs.get(p.id);
+  const pr=(async()=>{const b=await jrBlobGet(p.id);if(!b)return null;const {im,u}=await loadImg(b);
+    try{const s=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      const sm=document.createElement("canvas");sm.width=24;sm.height=Math.max(8,Math.round(24*c.height/c.width));sm.getContext("2d").drawImage(c,0,0,sm.width,sm.height);
+      const o={c,sm,w:c.width,h:c.height,fx:faceFocus(p)};st.ready.set(p.id,o);return o}finally{URL.revokeObjectURL(u)}})().catch(()=>null);
+  st.imgs.set(p.id,pr);return pr}
+function vxCover(g,img,iw,ih,R,z,fx,fy){const s=Math.max(R.w/iw,R.h/ih)*z,dw=iw*s,dh=ih*s;let x=R.x+R.w/2-fx*dw,y=R.y+R.h/2-fy*dh;
+  x=Math.min(R.x,Math.max(R.x+R.w-dw,x));y=Math.min(R.y,Math.max(R.y+R.h-dh,y));g.drawImage(img,x,y,dw,dh)}
+function vxBlurBg(g,sm,k){const W=VX.w,H=VX.h,sc=Math.max(W/sm.width,H/sm.height)*(k||1.15);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(sm,(W-sm.width*sc)/2,(H-sm.height*sc)/2,sm.width*sc,sm.height*sc)}
+function vxPhoto(g,im,u,i){const W=VX.w,H=VX.h,ar=im.w/im.h,zin=i%2===0,z=zin?1+0.08*u:1.08-0.08*u,f=im.fx||[0.5,0.42];
+  if(ar>0.85){vxBlurBg(g,im.sm);g.fillStyle="rgba(20,13,16,.38)";g.fillRect(0,0,W,H);
+    const hh=Math.min(H*0.62,W/ar),R={x:0,y:Math.round(H*0.44-hh/2),w:W,h:Math.round(hh)};
+    g.save();g.shadowColor="rgba(0,0,0,.45)";g.shadowBlur=40;g.fillStyle="#000";g.fillRect(R.x,R.y,R.w,R.h);g.restore();
+    g.save();g.beginPath();g.rect(R.x,R.y,R.w,R.h);g.clip();vxCover(g,im.c,im.w,im.h,R,z,f[0],f[1]);g.restore()}
+  else vxCover(g,im.c,im.w,im.h,{x:0,y:0,w:W,h:H},z+0.02,f[0],f[1])}
+function vxWrap(g,text,maxW,maxLines){const words=String(text||"").split(/\s+/).filter(Boolean),lines=[];let cur="";
+  words.forEach(w=>{const t=cur?cur+" "+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t});if(cur)lines.push(cur);
+  if(maxLines&&lines.length>maxLines){lines.length=maxLines;lines[maxLines-1]+="…"}return lines}
+function vxText(g,lines,x,y,lh){lines.forEach((l,k)=>g.fillText(l,x,y+k*lh))}
+function vxCaption(st,p){const g=st.g,W=VX.w,H=VX.h,gr=g.createLinearGradient(0,H-380,0,H);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,.74)");
+  g.fillStyle=gr;g.fillRect(0,H-380,W,380);g.direction="rtl";g.textAlign="right";g.textBaseline="alphabetic";
+  g.fillStyle="#fff";g.font="800 46px "+st.fonts.b;const L=vxWrap(g,stName(st.di,p.st),W-96,2);vxText(g,L,W-48,H-130-(L.length-1)*54,54);
+  const names=(p.ppl||[]).map(i=>PEOPLE[i]&&PEOPLE[i].n).filter(Boolean);
+  g.font="600 30px "+st.fonts.b;g.fillStyle="rgba(255,255,255,.86)";g.fillText(p.hm+(names.length?" · "+joinHe(names):""),W-48,H-74);
+  g.font="700 24px "+st.fonts.b;g.fillStyle="rgba(255,255,255,.8)";g.textAlign="left";g.direction="rtl";g.fillText("שגיא בפאלץ · "+dayLabel(st.di),40,64)}
+function vxCard(st,s,lt){const g=st.g,W=VX.w,H=VX.h,first=st.pl.slides.find(x=>x.k==="ph"),im=first&&st.ready.get(first.p.id);
+  if(im)vxBlurBg(g,im.sm,1.25);else{g.fillStyle="#3b0d18";g.fillRect(0,0,W,H)}
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,"rgba(60,12,26,.82)");gr.addColorStop(1,"rgba(28,8,14,.92)");g.fillStyle=gr;g.fillRect(0,0,W,H);
+  const a=Math.min(1,lt/0.8),base=g.globalAlpha;g.globalAlpha=base*a;g.direction="rtl";g.textAlign="center";g.textBaseline="alphabetic";const dy=(1-a)*26,cx=W/2;
+  if(s.k==="intro"){g.font="700 30px "+st.fonts.b;const L1=[dayLabel(st.di)];g.font="400 84px "+st.fonts.d;const T=vxWrap(g,DAYS[st.di].title,W-120,3);
+    let y=H*0.40-(T.length-1)*48+dy;g.fillStyle="#f2bd62";g.font="700 30px "+st.fonts.b;g.fillText(L1[0],cx,y-110);
+    g.fillStyle="#fff";g.font="400 84px "+st.fonts.d;vxText(g,T,cx,y,96);y+=(T.length-1)*96+78;
+    const w=wxLine(st.di,true);g.font="500 34px "+st.fonts.b;g.fillStyle="rgba(255,255,255,.88)";if(w){g.fillText(w,cx,y);y+=56}
+    g.font="600 28px "+st.fonts.b;g.fillStyle="rgba(255,255,255,.7)";g.fillText(st.pl.n+" תמונות · "+st.pl.nst+" תחנות",cx,y)}
+  else{const o=jd(st.di),nt=dayNotes(st.di).filter(n=>n.text),q=o.best||(nt.length?nt[nt.length-1].text:""),qn=!o.best&&nt.length?PEOPLE[nt[nt.length-1].by]:null;
+    let y=H*0.42+dy;g.fillStyle="#fff";
+    if(q){g.font="400 56px "+st.fonts.d;const Q=vxWrap(g,"„"+q+"”",W-130,6);y-=(Q.length-1)*34;vxText(g,Q,cx,y,68);y+=(Q.length-1)*68+70;if(qn){g.font="600 32px "+st.fonts.b;g.fillStyle="rgba(255,255,255,.85)";g.fillText(qn.n,cx,y);y+=50}}
+    else{g.font="400 84px "+st.fonts.d;g.fillText(st.di===DAYS.length-1?"להתראות, פאלץ":"עד מחר",cx,y);y+=70}
+    g.font="700 28px "+st.fonts.b;g.fillStyle="#f2bd62";g.fillText("שגיא בפאלץ · "+dayLabel(st.di),cx,Math.max(y+40,H*0.72))}
+  g.globalAlpha=base}
+function vxSlide(st,i,lt,a){const s=st.pl.slides[i],g=st.g;g.save();g.globalAlpha=a;
+  if(s.k==="ph"){const im=st.ready.get(s.p.id);if(im&&im.c){vxPhoto(g,im,Math.min(1,lt/s.dur),i);vxCaption(st,s.p)}}
+  else vxCard(st,s,lt);g.restore()}
+function vxDraw(st,t){const g=st.g,sl=st.pl.slides;let i=0,acc=0;while(i<sl.length-1&&t>=acc+sl[i].dur){acc+=sl[i].dur;i++}
+  const lt=t-acc,FADE=0.6;g.globalAlpha=1;g.fillStyle="#140d10";g.fillRect(0,0,VX.w,VX.h);
+  if(i>0&&lt<FADE){vxSlide(st,i-1,sl[i-1].dur+lt,1);vxSlide(st,i,lt,lt/FADE)}else vxSlide(st,i,lt,1);
+  const tot=st.pl.total;if(t>tot-0.8){g.globalAlpha=Math.min(1,(t-(tot-0.8))/0.8);g.fillStyle="#000";g.fillRect(0,0,VX.w,VX.h);g.globalAlpha=1}
+  for(let k=i;k<Math.min(sl.length,i+3);k++)if(sl[k].p)vxImg(st,sl[k].p);
+  for(let k=0;k<i-1;k++){const s=sl[k];if(s.p){const o=st.ready.get(s.p.id);if(o&&o.c){o.c.width=o.c.height=0;o.c=null}}}   // big copies of past photos are let go; the small blurred one stays for the cards
+  return i}
+async function exportVideo(di){if(VXS)return;if(!jrLoaded)await jrLoad;const pl=storyPlan(di);if(!pl.n){toast("עוד אין תמונות ביומן של היום");return}
+  const mime=vxMime(),probe=document.createElement("canvas");
+  if(!mime||!probe.captureStream){toast("הדפדפן הזה לא יודע ליצור קובץ וידאו. אפשר לנסות בכרום.");return}
+  const AC=window.AudioContext||window.webkitAudioContext;let ctx=null;try{if(AC){ctx=new AC();if(ctx.state==="suspended")ctx.resume().catch(()=>{})}}catch(e){ctx=null}
+  stopNoteAudio();if(ST)stClose();
+  $("#vx-stage").innerHTML='<canvas id="vx-c" width="'+VX.w+'" height="'+VX.h+'"></canvas>';const cv=$("#vx-c");
+  $("#vx-h").textContent="מכינים את הסרטון…";$("#vx-s").textContent="המסך צריך להישאר פתוח עד הסוף, כ-"+Math.ceil(pl.total)+" שניות.";$("#vx-bar").style.width="0%";$("#vx-prog").hidden=false;
+  $("#vx-acts").innerHTML='<button class="btn" type="button" data-vx="cancel">ביטול</button>';
+  $("#vx").hidden=false;lock();ovPush();
+  const st={di,pl,cv,g:cv.getContext("2d"),ctx,cancel:false,imgs:new Map(),ready:new Map(),fonts:vxFonts(),srcs:[],rec:null,url:null,file:null,wake:null,mus:null};VXS=st;
+  try{st.wake=await navigator.wakeLock.request("screen")}catch(e){}
+  try{for(const sz of ["400 84px "+st.fonts.d,"800 46px "+st.fonts.b,"600 30px "+st.fonts.b])await document.fonts.load(sz)}catch(e){}
+  const voices={};if(ctx)for(const id of pl.voices){try{const b=await jrBlobGet(id+":a");if(!b)continue;const ab=await b.arrayBuffer();voices[id]=await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej))}catch(e){}}
+  const phs=pl.slides.filter(s=>s.k==="ph");await Promise.all(phs.slice(0,3).map(s=>vxImg(st,s.p)));
+  if(VXS!==st||st.cancel)return;
+  const vs=cv.captureStream(VX.fps);let dest=null;
+  if(ctx){dest=ctx.createMediaStreamDestination();const tr=dest.stream.getAudioTracks()[0];if(tr)vs.addTrack(tr)}
+  let rec;try{rec=new MediaRecorder(vs,{mimeType:mime,videoBitsPerSecond:2500000,audioBitsPerSecond:128000})}catch(e){try{rec=new MediaRecorder(vs)}catch(e2){vxFail("לא הצלחתי להתחיל את ההקלטה של הסרטון");return}}
+  st.rec=rec;const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const stopped=new Promise(r=>{rec.onstop=r});
+  vxDraw(st,0);
+  const a0=ctx?ctx.currentTime+0.15:0,p0=performance.now()+150;
+  if(ctx){if(jcfg.music!=="none")st.mus=makeMusic(ctx,jcfg.music,dest,a0);
+    let acc=0;pl.slides.forEach(s=>{const buf=s.v&&voices[s.v];if(buf){const t=a0+acc+0.3,len=Math.max(0.5,Math.min(buf.duration,s.dur-0.6)),src=ctx.createBufferSource(),gn=ctx.createGain();
+        src.buffer=buf;src.connect(gn);gn.connect(dest);gn.gain.setValueAtTime(1,t);gn.gain.setValueAtTime(1,t+Math.max(0,len-0.4));gn.gain.linearRampToValueAtTime(0.0001,t+len);src.start(t);src.stop(t+len+0.05);st.srcs.push(src);if(st.mus)st.mus.duckAt(t,len)}
+      acc+=s.dur});
+    if(st.mus)st.mus.fadeAt(a0+pl.total-1.4)}
+  rec.start(1000);
+  const now=()=>ctx?ctx.currentTime-a0:(performance.now()-p0)/1000;
+  await new Promise(done=>{const step=()=>{if(VXS!==st||st.cancel){done();return}const t=Math.max(0,now());
+      if(t>=pl.total+0.2){vxDraw(st,pl.total);done();return}
+      vxDraw(st,t);$("#vx-bar").style.width=Math.min(100,Math.round(t/pl.total*100))+"%";requestAnimationFrame(step)};requestAnimationFrame(step)});
+  try{rec.stop()}catch(e){}await Promise.race([stopped,new Promise(r=>setTimeout(r,3000))]);
+  vs.getTracks().forEach(t=>{try{t.stop()}catch(e){}});if(st.mus)st.mus.stop();
+  if(VXS!==st||st.cancel)return;
+  const type=(rec.mimeType||mime).split(";")[0]||"video/webm",ext=/mp4/.test(type)?"mp4":"webm";
+  st.file=new File(chunks,"pfalz-day"+(di+1)+"-"+DAYS[di].date+"."+ext,{type});st.url=URL.createObjectURL(st.file);
+  st.imgs.clear();st.ready.forEach(o=>{if(o.c)o.c.width=o.c.height=0});st.ready.clear();vxRelease(st);
+  $("#vx-stage").innerHTML='<video id="vx-v" src="'+st.url+'" controls playsinline></video>';$("#vx-prog").hidden=true;
+  $("#vx-h").textContent="הסרטון מוכן ✓";$("#vx-s").textContent=fmtDur(Math.round(pl.total))+" · "+(st.file.size/1048576).toFixed(1)+"MB · "+pl.n+" תמונות";
+  $("#vx-acts").innerHTML='<button class="btn primary" type="button" data-vx="share">שליחה או שמירה</button><button class="btn" type="button" data-vx="dl">הורדה</button><button class="btn" type="button" data-vx="close">סגירה</button>'}
+function vxRelease(st){if(st.wake){try{st.wake.release()}catch(e){}st.wake=null}st.srcs.forEach(s=>{try{s.stop()}catch(e){}});st.srcs=[];if(st.ctx){const c=st.ctx;st.ctx=null;setTimeout(()=>{try{c.close()}catch(e){}},300)}}
+function vxFail(msg){const st=VXS;if(st){st.cancel=true;vxRelease(st)}$("#vx-prog").hidden=true;$("#vx-h").textContent="הסרטון לא נשמר";$("#vx-s").textContent=msg;
+  $("#vx-acts").innerHTML='<button class="btn" type="button" data-vx="close">סגירה</button>'}
+function vxClose(fromPop){const st=VXS;VXS=null;if(st){st.cancel=true;try{if(st.rec&&st.rec.state!=="inactive")st.rec.stop()}catch(e){}if(st.mus)st.mus.stop();vxRelease(st);
+    st.ready.forEach(o=>{if(o.c)o.c.width=o.c.height=0});if(st.url)setTimeout(()=>URL.revokeObjectURL(st.url),60000)}
+  if(fromPop!==true&&!$("#vx").hidden)ovPop();$("#vx").hidden=true;$("#vx-stage").innerHTML="";unlockIfFree()}
+$("#vx").addEventListener("click",async e=>{const b=e.target.closest("[data-vx]");if(!b)return;const a=b.getAttribute("data-vx"),st=VXS;
+  if(a==="cancel"||a==="close"){vxClose();return}
+  if(!st||!st.file)return;
+  if(a==="share"){try{if(navigator.canShare&&navigator.canShare({files:[st.file]})){await navigator.share({files:[st.file],title:DAYS[st.di].title});return}}catch(err){if(err&&err.name==="AbortError")return}}
+  const l=document.createElement("a");l.href=st.url;l.download=st.file.name;document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),1000)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&VXS&&!VXS.file&&!VXS.cancel){const st=VXS;st.cancel=true;try{if(st.rec&&st.rec.state!=="inactive")st.rec.stop()}catch(e){}if(st.mus)st.mus.stop();
+  vxFail("ההכנה נעצרה כי המסך נסגר או שעברתם לאפליקציה אחרת. מנסים שוב ומשאירים את המסך פתוח עד הסוף.")}});
 
 /* ---------- sending the day, and a backup file of the whole journal ---------- */
 const jShare={};
@@ -1946,10 +2231,10 @@ async function exportJournal(btn){
   jExport=new File([html],"pfalz-journal-"+bParts(Date.now()).ymd+".html",{type:"text/html"});
   btn.disabled=false;btn.textContent="הקובץ מוכן ("+Math.max(1,Math.round(jExport.size/1048576))+"MB): לחצו לשמירה";toast("הקובץ מוכן. לחצו שוב כדי לשמור אותו")}
 
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#story").hidden)stClose();else if(!$("#pv").hidden)closePv();else if(!$("#sum").hidden)closeSum();else if(!$("#mo").hidden)closeMo()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#vx").hidden)vxClose();else if(!$("#story").hidden)stClose();else if(!$("#pv").hidden)closePv();else if(!$("#sum").hidden)closeSum();else if(!$("#mo").hidden)closeMo()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&ST&&!ST.paused&&!ST.ended)stToggle()});
 loadWx();
-window.__jr={items:()=>jrItems,stName,jd,ST:()=>ST,exp:()=>jExport,render:()=>renderCurrent()};
+window.__jr={items:()=>jrItems,stName,jd,ST:()=>ST,exp:()=>jExport,render:()=>renderCurrent(),plan:storyPlan,faceMatch,fref:()=>fref,saveFref,VX:()=>VXS,faceRun,put:p=>jrPut(p),who:()=>whoCur&&whoCur.m.map(x=>x.f.tag),planDay:di=>plan[di].map(it=>({id:it.id,t:it.t,h:it.h,main:isMainStop(it)})),faceBusy:()=>faceBusy};
 
 /* ---------- details of every stop in the plan, and coming back to the same place ---------- */
 const VIEW_BACK={today:"חזרה למסך היום",plan:"חזרה למסלול",journal:"חזרה ליומן",places:"חזרה למקומות",food:"חזרה לאוכל",stay:"חזרה להזמנות",tools:"חזרה לכלים"};
@@ -2008,8 +2293,8 @@ let histOv=0,skipPop=0,returnTo=null,flashId=null,jumpTo=null,lastView=null;cons
 function ovPush(){try{history.pushState({ov:1},"",location.href);histOv++}catch(e){}}
 function ovPop(){if(histOv>0){histOv--;skipPop++;try{history.back()}catch(e){skipPop--}}}
 window.addEventListener("popstate",()=>{if(skipPop>0){skipPop--;return}
-  const open=!$("#story").hidden||!$("#pv").hidden||!$("#lb").hidden;if(open&&histOv>0)histOv--;
-  if(!$("#story").hidden)stClose(true);else if(!$("#pv").hidden)closePv(true);else if(!$("#lb").hidden)closeLB(true)});
+  const open=!$("#vx").hidden||!$("#story").hidden||!$("#pv").hidden||!$("#lb").hidden;if(open&&histOv>0)histOv--;
+  if(!$("#vx").hidden)vxClose(true);else if(!$("#story").hidden)stClose(true);else if(!$("#pv").hidden)closePv(true);else if(!$("#lb").hidden)closeLB(true)});
 window.addEventListener("scroll",()=>{if(lastView&&!document.body.classList.contains("locked"))scrollMem[lastView]=window.scrollY},{passive:true});
 function goWithReturn(hash,itemId,anchor){const v=cur();returnTo={view:v,y:scrollMem[v]!=null?scrollMem[v]:window.scrollY,item:itemId||null};jumpTo=anchor||null;
   if(!$("#lb").hidden){$("#lb").hidden=true;lbTok++;if(histOv>0)histOv--;unlockIfFree();location.replace(hash)}else location.hash=hash}
