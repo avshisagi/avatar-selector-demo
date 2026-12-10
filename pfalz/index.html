@@ -82,6 +82,9 @@ h3{margin:0;font-size:1.12rem;text-wrap:balance}
 .ill svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ill img.ph,.tile img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
 .ill img.ph.on,.tile img.ph.on{opacity:1}
+.ill.hp > svg,.tile.hp > svg,.hero.hp > svg{visibility:hidden}
+.ill.hp{background:#3b2b33}
+.hero > img.hbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .tile .cap,.tile .tag{z-index:1}
 .hero > .bg{position:absolute;inset:0;z-index:0;background-size:cover;background-position:center;opacity:0;transition:opacity .5s}
 .hero > .bg.on{opacity:1}
@@ -284,6 +287,7 @@ nav.tabs a[aria-current="page"]{color:var(--wine);background:var(--wine-soft)}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<link rel="preconnect" href="https://upload.wikimedia.org">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5a1526">
 <meta name="mobile-web-app-capable" content="yes">
@@ -935,15 +939,21 @@ const PHOTO={
 const ILLUS={"place:edeka":1,"place:alis":1,"place:karma":1,"food:kinderpunsch":1};
 const HOUSE_IMG="Neustadt Weinstraße Marktplatz 1 Rathaus.jpg";
 const PLANE_IMG="LH A321 (D-AIEN), Frankfurt (P1033509).jpg";
+const PHD={"Drosselgasse in Rüdesheim am Rhein.jpg": "9/91", "MK65027 Schloss Johannisberg (Rheingau).jpg": "8/88", "MK9952 Niederwalddenkmal.jpg": "3/34", "Maeuseturm Burg Ehrenfels Bingen Rhein.jpg": "e/e3", "Bingen mouse tower.jpg": "f/f9", "Riesenfass Bad Duerkheim 11092015 1.JPG": "2/26", "Römerplatz in Bad Dürkheim.jpg": "9/9a", "Edeka Sonnenplatz.jpg": "7/7b", "Neustadt Weinstraße Marktplatz 1 Rathaus.jpg": "3/3e", "GutshausBW.JPG": "f/ff", "Speyerer Dom 1 SMierzwa.jpg": "4/4d", "Flammkuchen mit Lauch und Zwiebeln.jpg": "3/30", "2014 12 20 002 Weihnachtsmarkt Deidesheim.jpg": "4/4f", "White Wine Glas.jpg": "7/71", "Technik Museum Sinsheim - Concorde.jpg": "a/a9", "Weihnachtsmarkt am Mannheimer Wasserturm.jpg": "4/42", "Heidelberg Schloss Alte Brücke 20100626.jpg": "c/cf", "Heidelberg castle from Philosopenweg.jpg": "1/16", "Heidelberg Weihnachtsmarkt (55058694569).jpg": "4/4e", "Philosophenweg Heidelberg Germany - panoramio.jpg": "9/9a", "Rüdesheimer Kaffee.jpg": "0/0c", "Spundekäs, Hattenheim.jpg": "4/45", "Saumagen mit Sauerkraut.JPG": "f/f8", "Elsässer Flammkuchen in Strasbourg 2.JPG": "a/a7", "Handkäse mit Musik.jpg": "5/57", "Dubbeglas.jpg": "d/d9", "Rheingau feinherb Riesling.jpg": "9/98", "Flammlachs.jpg": "3/38", "Glühwein Weinnachtsmarkt OS.JPG": "7/77", "Münster, Klemensstraße, Weihnachtsmarkt -- 2022 -- 5143.jpg": "d/d0", "Coburger Bratwurst im Brötchen.jpg": "b/b8", "Reibekuchen mit Apfelmus.jpg": "c/c5", "Schweinshaxe.JPG": "4/4f", "Sächsischer Sauerbraten.jpg": "a/a1", "Pretzel 01-14.jpg": "4/47", "LH A321 (D-AIEN), Frankfurt (P1033509).jpg": "1/1b"};
+/* direct thumbnail link (fast, one request) with the redirect link and a smaller size as fallbacks */
+const enc=f=>encodeURIComponent(f.replace(/ /g,"_"));
+const TH=(f,w)=>PHD[f]?"https://upload.wikimedia.org/wikipedia/commons/thumb/"+PHD[f]+"/"+enc(f)+"/"+w+"px-"+enc(f):FP(f,w);
+function photoSrcs(f,w){const a=[TH(f,w),FP(f,w)];if(w>500)a.push(TH(f,500),FP(f,500));return a.filter((x,i)=>a.indexOf(x)===i)}
+function phImg(f,w,cls){const a=photoSrcs(f,w);return '<img class="'+(cls||"ph on")+'" alt="" decoding="async" src="'+esc(a[0])+'" data-fb="'+esc(a.slice(1).join("|"))+'">'}
 const FP=(f,w)=>"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(f)+"?width="+w;
 const FPAGE=f=>"https://commons.wikimedia.org/wiki/File:"+encodeURIComponent(f.replace(/ /g,"_"));
 const hasPic=k=>{const r=byKey(k);return !!(PHOTO[k]||(r&&r.w&&r.w.length))};
 
 /* ---------- pictures ---------- */
-function picHTML(key,cls,label){const r=byKey(key);if(!r)return "";
-  const di=hasPic(key)?' data-img="'+key+'"':"";
-  if(key.startsWith("food:"))return '<button type="button" class="tile '+(cls||"")+'" style="background:'+r.bg+'" data-lb="'+key+'"'+di+' aria-label="'+esc(r.n)+'">'+icon(r.ic)+'</button>';
-  return '<button type="button" class="ill '+(cls||"")+'" data-lb="'+key+'"'+di+' aria-label="פרטים: '+esc(r.n)+'">'+scene(r.sc,r.t)+(label?'<span class="cam">'+label+'</span>':"")+'</button>'}
+function picHTML(key,cls,label){const r=byKey(key);if(!r)return "";const f=PHOTO[key];
+  const di=!f&&hasPic(key)?' data-img="'+key+'"':"";const c=(cls||"")+(f?" hp":"");
+  if(key.startsWith("food:"))return '<button type="button" class="tile '+c+'" style="background:'+r.bg+'" data-lb="'+key+'"'+di+' aria-label="'+esc(r.n)+'">'+icon(r.ic)+(f?phImg(f,500):"")+'</button>';
+  return '<button type="button" class="ill '+c+'" data-lb="'+key+'"'+di+' aria-label="פרטים: '+esc(r.n)+'">'+scene(r.sc,r.t)+(f?phImg(f,/\bth\b/.test(cls||"")?500:960):"")+(label?'<span class="cam">'+label+'</span>':"")+'</button>'}
 
 /* extra photos from Wikipedia (gallery in the details window) */
 const imgCache=S.get("img",{});const pending={};
@@ -973,6 +983,12 @@ function paint(el,v,w){if(!v||el.querySelector("img.ph"))return;const img=new Im
   img.onload=()=>img.classList.add("on");
   img.onerror=()=>{dropCached(img.src);if(!img._fb){img._fb=1;img.src=v.t}else img.remove()};img.src=sized(v.t,w);
   el.insertBefore(img,el.querySelector(".cam,.tag,.cap"))}
+let lbIll="";
+document.addEventListener("error",e=>{const im=e.target;if(!im||im.tagName!=="IMG"||!im.hasAttribute("data-fb"))return;
+  dropCached(im.src);const fb=(im.getAttribute("data-fb")||"").split("|").filter(Boolean);
+  if(fb.length){im.setAttribute("data-fb",fb.slice(1).join("|"));im.src=fb[0];return}
+  if(im.closest("#lb-pic")){$("#lb-pic").innerHTML=lbIll;$("#lb-credit").innerHTML="";updCount();return}
+  const host=im.parentElement;im.remove();if(host)host.classList.remove("hp")},true);
 function loadFirst(list){return new Promise(res=>{let i=0;const next=()=>{if(i>=list.length)return res(null);const src=list[i++];const im=new Image();
   im.onload=()=>res(src);im.onerror=()=>{dropCached(src);next()};im.src=src};next()})}
 function hydrateOne(el){const w=el.offsetWidth>200?640:320;resolveImg(el.getAttribute("data-img")).then(v=>paint(el,v,w))}
@@ -982,7 +998,9 @@ function homeQ(){const a=(S.get("homeAddr","")||"").trim();return a||"Neustadt a
 
 /* ---------- lightbox ---------- */
 function openLB(key){const r=byKey(key);if(!r)return;const isFood=key.startsWith("food:");
-  $("#lb-pic").innerHTML=isFood?'<div class="tile" style="background:'+r.bg+'">'+icon(r.ic)+'</div>':'<div class="ill">'+scene(r.sc,r.t)+'</div>';
+  lbIll=isFood?'<div class="tile" style="background:'+r.bg+'">'+icon(r.ic)+'</div>':'<div class="ill">'+scene(r.sc,r.t)+'</div>';
+  const pf=PHOTO[key];
+  $("#lb-pic").innerHTML=pf?'<div class="gal" id="gal"><figure>'+phImg(pf,960,"lbp")+'</figure></div>':lbIll;
   $("#lb-title").textContent=r.n;$("#lb-de").textContent=r.de;
   $("#lb-body").innerHTML='<p>'+esc(r.d)+'</p>'+(isFood
     ?'<div class="meta"><span><b>איפה:</b> '+esc(r.where)+'</span>'+(r.pork?'<span><b>מכיל חזיר</b></span>':"")+'</div>'
@@ -995,8 +1013,9 @@ function openLB(key){const r=byKey(key);if(!r)return;const isFood=key.startsWith
   $("#lb").hidden=false;lock();$("#lb").scrollTop=0;$("#lb-close").focus();
   const tok=++lbTok;
   resolveImg(key).then(async v=>{if(!v||tok!==lbTok)return;
-    const src=await loadFirst([sized(v.o,1024),v.t]);if(!src||tok!==lbTok)return;
-    $("#lb-pic").innerHTML='<div class="gal" id="gal">'+fig(src,"")+'</div>';
+    if(!v.file){const src=await loadFirst([sized(v.o,1024),v.t]);if(!src||tok!==lbTok)return;
+      $("#lb-pic").innerHTML='<div class="gal" id="gal">'+fig(src,"")+'</div>'}
+    if(!$("#gal"))return;
     $("#gal").addEventListener("scroll",()=>{clearTimeout(updCount._t);updCount._t=setTimeout(updCount,60)});
     const cred=v.file?(v.ill?"תמונה להמחשה · ":"")+'צילום: <a target="_blank" rel="noopener" href="'+esc(v.u)+'">ויקישיתוף</a>'
       :(v.u?'תמונות: <a target="_blank" rel="noopener" href="'+esc(v.u)+'">ויקיפדיה</a>':"תמונות: ויקיפדיה");
@@ -1121,10 +1140,11 @@ function renderToday(){
   else{const hr=berlin().h,greet=hr<12?"בוקר טוב":hr<18?"צהריים טובים":"ערב טוב";
     top='<div class="eyebrow">יום '+(ti+1)+' מתוך '+DAYS.length+' · '+DAYS[ti].dow+' '+(+DAYS[ti].date.slice(8))+'.12</div><div class="big">'+esc(d.title)+'</div><p>'+greet+(name?" "+esc(name):"")+'. '+(ti===0?"ברוכים הבאים לגרמניה!":ti===3?"היום חוזרים. יוצאים מהבית ב-09:00.":"היום אנחנו ב"+esc(d.area)+".")+'</p>'+
     '<div class="row"><span class="chip">'+esc(d.area)+'</span><span class="chip de">'+esc(d.de)+'</span></div>'}
-  hero.innerHTML=scene(heroRef?heroRef.sc:d.sc,heroRef?heroRef.t:(ti===0?"day":"dusk"))+'<div class="bg"></div>'+top;
   const firstP=plan[di].find(it=>it.p&&byKey("place:"+it.p)&&hasPic("place:"+it.p));
   const heroKey=heroRef&&hasPic("place:"+next.p)?"place:"+next.p:(firstP?"place:"+firstP.p:null);
-  if(heroKey)resolveImg(heroKey).then(v=>{if(!v)return;loadFirst([sized(v.t,960),v.t]).then(src=>{const bg=$(".bg",hero);if(!src||!bg)return;
+  const hf=heroKey&&PHOTO[heroKey];hero.classList.toggle("hp",!!hf);
+  hero.innerHTML=scene(heroRef?heroRef.sc:d.sc,heroRef?heroRef.t:(ti===0?"day":"dusk"))+(hf?phImg(hf,960,"hbg"):'<div class="bg"></div>')+top;
+  if(heroKey&&!hf)resolveImg(heroKey).then(v=>{if(!v)return;loadFirst([sized(v.t,960),v.t]).then(src=>{const bg=$(".bg",hero);if(!src||!bg)return;
     bg.style.backgroundImage='url("'+src+'")';bg.classList.add("on")})});
 
   $("#who-card").innerHTML=me==null
@@ -1133,11 +1153,11 @@ function renderToday(){
 
   const nc=$("#next-card");
   if(next&&ti>=0&&ti<DAYS.length){const pl=next.p&&byKey("place:"+next.p);
-    nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):'<div class="ill" id="nc-ill" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+'</div>')+
+    nc.hidden=false;nc.innerHTML='<div class="next">'+(nk?picHTML(nk,""):(()=>{const f=/LH69|טיס|נחית|שדה התעופה|צ׳ק-אין|רכב|Europcar|דלק/.test(next.h+" "+(next.d||""))?PLANE_IMG:(firstP?PHOTO["place:"+firstP.p]:null);
+      return '<div class="ill'+(f?" hp":"")+'" style="width:88px;height:88px;border-radius:12px;cursor:default">'+scene(d.sc,"dusk")+(f?phImg(f,500):"")+'</div>'})())+
       '<div><div class="eyebrow">הבא בתור · <span class="num">'+esc(next.t||"—")+'</span></div><h3>'+esc(next.h)+'</h3>'+
       '<div class="row" style="margin-top:6px"><a class="btn sm" href="#plan">שינוי בתוכנית</a>'+(pl?'<a class="btn sm primary" target="_blank" rel="noopener" href="'+waze(pl.q)+'">נווט</a>':"")+'</div></div></div>'}
   else nc.hidden=true;
-  const ncI=$("#nc-ill");if(ncI&&next){const f=/LH69|טיס|נחית|שדה התעופה|צ׳ק-אין|רכב|Europcar|דלק/.test(next.h+" "+(next.d||""))?PLANE_IMG:(firstP?PHOTO["place:"+firstP.p]:null);if(f)paint(ncI,{t:FP(f,500)},320)}
 
   const pc=$("#pre-card");
   if(ti<0){const done=TODO.filter(x=>S.get("chk:"+x[0],!!x[2])).length;pc.hidden=false;
@@ -1190,14 +1210,14 @@ function renderFood(){
   const cats=["all"].concat(FOOD.map(f=>f.c).filter((c,i,a)=>a.indexOf(c)===i));
   $("#ff").innerHTML=cats.map(c=>'<button type="button" data-ff="'+c+'" aria-pressed="'+(fFilter===c)+'">'+(c==="all"?"הכל":c)+'</button>').join("");
   $("#food").innerHTML=FOOD.filter(f=>fFilter==="all"||f.c===fFilter).map(f=>
-    '<button class="tile" type="button" style="background:'+f.bg+'" data-lb="food:'+f.id+'"'+(hasPic("food:"+f.id)?' data-img="food:'+f.id+'"':"")+' aria-label="'+esc(f.n)+'">'+icon(f.ic)+
+    '<button class="tile'+(PHOTO["food:"+f.id]?" hp":"")+'" type="button" style="background:'+f.bg+'" data-lb="food:'+f.id+'"'+(!PHOTO["food:"+f.id]&&hasPic("food:"+f.id)?' data-img="food:'+f.id+'"':"")+' aria-label="'+esc(f.n)+'">'+icon(f.ic)+(PHOTO["food:"+f.id]?phImg(PHOTO["food:"+f.id],500):"")+
     (f.pork?'<span class="tag">חזיר</span>':"")+'<span class="cap"><b>'+esc(f.n)+'</b><span class="de" style="text-align:right">'+esc(f.de)+'</span></span></button>').join("");
 }
 $("#ff").addEventListener("click",e=>{const b=e.target.closest("[data-ff]");if(!b)return;fFilter=b.getAttribute("data-ff");renderCurrent()});
 
 /* ---------- stay ---------- */
-$("#stay-ill").innerHTML=scene("house","night")+'<span class="cam">נויטשטאדט · להמחשה</span>';
-paint($("#stay-ill"),{t:FP(HOUSE_IMG,500)},640);
+$("#stay-ill").classList.add("hp");
+$("#stay-ill").innerHTML=scene("house","night")+phImg(HOUSE_IMG,960)+'<span class="cam">נויטשטאדט · להמחשה</span>';
 $("#pax").innerHTML=PEOPLE.map((p,i)=>'<div><i>'+p.i+'</i><span>'+p.n+'<small class="de" style="text-align:right">'+p.en+' · P'+(i+1)+'</small></span></div>').join("");
 $("#home-addr").value=S.get("homeAddr","");
 function updHome(){const q=homeQ();$("#home-waze").href=waze(q);$("#home-gmap").href=gmap(q);$("#nav-home").href=waze(q)}
@@ -1285,7 +1305,7 @@ $("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li>
   '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
 
 /* ---------- updates: every installed copy checks version.json ---------- */
-const APP_VERSION="1.1";
+const APP_VERSION="1.2";
 $("#ver-no").textContent="גרסה "+APP_VERSION;
 const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
 function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
@@ -1314,7 +1334,8 @@ setInterval(()=>{if(document.visibilityState==="visible")checkUpdate(false)},30*
 /* ---------- keep all photos on the phone for offline (once per version) ---------- */
 if(onPages&&"serviceWorker" in navigator&&!S.get("warm:"+APP_VERSION,false))setTimeout(()=>{
   navigator.serviceWorker.ready.then(reg=>{if(!reg.active)return;
-    reg.active.postMessage({type:"warm",urls:Object.values(PHOTO).concat([HOUSE_IMG,PLANE_IMG]).map(f=>FP(f,500))});S.set("warm:"+APP_VERSION,true)}).catch(()=>{})},5000);
+    const urls=Object.values(PHOTO).concat([PLANE_IMG]).map(f=>TH(f,500)).concat(Object.keys(PHOTO).filter(k=>k.startsWith("place:")).map(k=>TH(PHOTO[k],960)),[TH(HOUSE_IMG,960)]);
+    reg.active.postMessage({type:"warm",urls});S.set("warm:"+APP_VERSION,true)}).catch(()=>{})},1500);
 
 /* ---------- router ---------- */
 const VIEWS=["today","plan","places","food","stay","tools"];

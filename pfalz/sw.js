@@ -3,7 +3,7 @@
    the saved copy is used offline.
    version.json: never cached, so every phone can see when a new version is out.
    Photos (Wikimedia) and fonts: kept on the phone after the first load and served from there. */
-const VERSION = "pfalz-v2";
+const VERSION = "pfalz-v3";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
@@ -62,7 +62,10 @@ async function warm(urls) {
       const u = list[i++];
       try {
         if (await c.match(u)) continue;
-        const res = await fetch(new Request(u, { mode: "no-cors" }));
+        // a normal (CORS) copy takes far less space on the phone; the opaque one is the fallback
+        let res = null;
+        try { res = await fetch(u, { mode: "cors", credentials: "omit" }); } catch (err) {}
+        if (!res || !res.ok) res = await fetch(new Request(u, { mode: "no-cors" }));
         if (res.ok || res.type === "opaque") await c.put(u, res);
       } catch (e) {}
     }
@@ -72,7 +75,7 @@ async function warm(urls) {
 
 self.addEventListener("message", (e) => {
   const d = e.data || {};
-  if (d.type === "warm" && Array.isArray(d.urls)) e.waitUntil(warm(d.urls.slice(0, 200)));
+  if (d.type === "warm" && Array.isArray(d.urls)) e.waitUntil(warm(d.urls.slice(0, 300)));
   if (d.type === "skip") self.skipWaiting();
 });
 
