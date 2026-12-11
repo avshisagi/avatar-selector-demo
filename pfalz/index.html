@@ -404,6 +404,21 @@ body.locked .backchip{display:none}
 .vx-info .row{justify-content:center}
 .vx-info .btn{color:var(--ink)}
 .vx-info .btn.primary{color:#fff}
+.au-list{display:grid;gap:6px}
+.au{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.au.ok{border-color:var(--ok);background:var(--ok-soft)}
+.au.no .au-t b{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.au-t{display:grid;gap:2px;min-width:0}
+.au-t .num{font-weight:800;color:var(--muted);font-size:.78rem;white-space:nowrap;direction:ltr;unicode-bidi:isolate;justify-self:start}
+.au-t b{font-size:.95rem;line-height:1.3}
+.au-t .note{font-size:.8rem;margin:0}
+.au-t input{width:100%;min-width:0;font:inherit;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--paper);color:var(--ink)}
+.au-b{display:flex;gap:6px}
+.au-b button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:transparent;font-weight:800;font-size:1rem;color:var(--muted);cursor:pointer}
+.au-b button[data-v="done"][aria-pressed="true"],.au.new .au-b button[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.au-b button[data-v="skip"][aria-pressed="true"]{background:var(--wine);border-color:var(--wine);color:#fff}
+.au-h{margin:6px 0 0;font-size:.95rem}
+.au-tip{font-size:.88rem;background:var(--candle-soft);border-radius:12px;padding:10px 12px;display:grid;gap:8px;justify-items:start}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:999px;font-weight:700;font-size:.9rem;z-index:40;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:no-preference){section.view{animation:rise .25s ease-out}@keyframes rise{from{transform:translateY(6px)}to{transform:none}}}
 @media (max-width:370px){.conv,.grid2,.edit,.two{grid-template-columns:1fr}.brand{font-size:1.7rem}.bal{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -741,7 +756,7 @@ body.locked .backchip{display:none}
 <div class="sheet" id="sum" hidden>
   <div class="panel tall">
     <div class="row sp"><h3 id="sum-h">סיכום היום</h3><button class="btn sm" type="button" id="sum-close">אחר כך</button></div>
-    <div class="sum-dots" id="sum-dots"><i></i><i></i><i></i></div>
+    <div class="sum-dots" id="sum-dots"><i></i><i></i><i></i><i></i></div>
     <div id="sum-body" style="display:grid;gap:10px"></div>
     <div class="row sp" id="sum-nav"></div>
   </div>
@@ -1509,7 +1524,7 @@ $("#credits").innerHTML=Object.keys(PHOTO).map(k=>{const r=byKey(k);return '<li>
   '<li><a target="_blank" rel="noopener" href="'+FPAGE(PLANE_IMG)+'">הטיסה: לופטהנזה בפרנקפורט</a> <small class="note">(להמחשה)</small></li>';
 
 /* ---------- updates: every installed copy checks version.json ---------- */
-const APP_VERSION="1.6";
+const APP_VERSION="1.7";
 $("#ver-no").textContent="גרסה "+APP_VERSION;
 const vparts=x=>String(x||"0").split(".").map(n=>parseInt(n,10)||0);
 function isNewer(a,b){const x=vparts(a),y=vparts(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d>0}return false}
@@ -1585,7 +1600,7 @@ const PLL={ruedesheim:[49.9789,7.9236],johannisberg:[50.0016,7.9806],niederwald:
 function km(a,b,c,d){const r=Math.PI/180,x=Math.pow(Math.sin((c-a)*r/2),2)+Math.cos(a*r)*Math.cos(c*r)*Math.pow(Math.sin((d-b)*r/2),2);return 12742*Math.asin(Math.sqrt(x))}
 const hmMin=h=>{const m=/^(\d{1,2}):(\d{2})/.exec(h||"");return m?+m[1]*60+ +m[2]:null};
 function stationFor(di,hm,lat,lng){const its=plan[di].filter(it=>status[it.id]!=="skip");if(!its.length)return null;const t=hmMin(hm);
-  if(lat!=null&&lng!=null&&t!=null){let best=null,bd=1e9;its.forEach(it=>{const c=it.p&&PLL[it.p],m=hmMin(it.t);if(!c||m==null||Math.abs(m-t)>150)return;const d=km(lat,lng,c[0],c[1]);if(d<bd){bd=d;best=it}});if(best&&bd<=1.5)return best.id}
+  if(lat!=null&&lng!=null&&t!=null){let best=null,bd=1e9;its.forEach(it=>{const c=itLL(it),m=hmMin(it.t);if(!c||m==null||Math.abs(m-t)>150)return;const d=km(lat,lng,c[0],c[1]);if(d<bd){bd=d;best=it}});if(best&&bd<=1.5)return best.id}
   let cur=its.find(it=>hmMin(it.t)!=null)||its[0];its.forEach(it=>{const m=hmMin(it.t);if(m!=null&&t!=null&&m<=t)cur=it});return cur.id}
 function stName(di,id){const it=plan[di]&&plan[di].find(x=>x.id===id);return it?it.h:"עוד רגעים"}
 
@@ -1669,7 +1684,10 @@ function autoText(di){const d=DAYS[di],ph=dayPhotos(di),nt=dayNotes(di);
   const names=[],foods=[];seen.forEach(it=>{const pl=it.p&&byKey("place:"+it.p);if(pl&&!names.includes(pl.n))names.push(pl.n);const f=it.f&&byKey("food:"+it.f);if(f&&!foods.includes(f.n))foods.push(f.n)});
   const out=[(ORD[di]||"יום "+(di+1))+" של הטיול: "+d.title+"."];
   const w=wxLine(di,true);if(w)out.push("מזג האוויר: "+w+".");
-  if(names.length)out.push("עברנו ב"+(/^[֐-׿]/.test(names[0])?"":"-")+joinHe(names)+".");
+  const A=dayAuto(di),tl=A.rows.filter(r=>r.sug==="done"&&r.src!=="between"&&/^(other|flight)$/.test(itemKind(r.it))).map(r=>({t:r.start?bParts(r.start).hm:(r.it.t||""),h:r.it.h,auto:r.it.auto,k:r.start||planTs(di,r.it.t)})).sort((a,b)=>a.k-b.k);
+  if(tl.length){out.push("מה עשינו:");tl.forEach(x=>out.push("• "+(x.t?x.t+" ":"")+x.h+(x.auto?" (לא היה בתוכנית)":"")))}
+  else if(names.length)out.push("עברנו ב"+(/^[֐-׿]/.test(names[0])?"":"-")+joinHe(names)+".");
+  const sk=plan[di].filter(it=>status[it.id]==="skip"&&isMainStop(it)).map(it=>it.h);if(sk.length)out.push("לא הספקנו: "+joinHe(sk)+".");
   if(foods.length)out.push("על התפריט: "+joinHe(foods)+".");
   const lbl=(+d.date.slice(8))+"."+(+d.date.slice(5,7)),sum=exps.filter(x=>x.d===lbl).reduce((s,x)=>s+x.a,0);if(sum>0)out.push("הוצאות משותפות: "+eur(sum)+".");
   const nv=nt.filter(n=>n.hasA).length,np=ph.length,cP=np===1?"תמונה אחת":np+" תמונות",cV=nv===1?"הקלטה אחת":nv+" הקלטות";if(np||nv)out.push((np?cP:"")+(np&&nv?(nv===1?" ו":" ו-"):"")+(nv?cV:"")+".");
@@ -1721,8 +1739,9 @@ $("#mo-save").addEventListener("click",saveMoment);
 async function addPhotoFile(f,di,st,extra){const x=await readExif(f),key=photoKey(x,f),ex=jrItems.find(i=>i.kind==="photo"&&i.key===key);
   if(ex){Object.assign(ex,extra||{});if(st)ex.st=st;await jrPut(ex);return {item:ex,dupe:true}}
   const ts=exifTs(x,f),b=bParts(ts),d=di!=null?di:dayOfYmd(b.ymd);if(d<0)return {outside:true};
+  const tl=x.lat==null?trailAt(ts):null;
   const r=await processPhoto(f),id="p"+ts.toString(36)+Math.random().toString(36).slice(2,6);
-  const it=Object.assign({id,kind:"photo",day:d,st:st||stationFor(d,b.hm,x.lat,x.lng),ts,hm:b.hm,by:me,lat:x.lat!=null?x.lat:null,lng:x.lng!=null?x.lng:null,w:r.w,h:r.h,sig:r.sig,sharp:r.sharp,mean:r.mean,dup:false,pick:false,man:false,key},extra||{});
+  const it=Object.assign({id,kind:"photo",day:d,st:st||stationFor(d,b.hm,x.lat!=null?x.lat:tl&&tl[0],x.lng!=null?x.lng:tl&&tl[1]),ts,hm:b.hm,by:me,lat:x.lat!=null?x.lat:null,lng:x.lng!=null?x.lng:null,tll:tl,w:r.w,h:r.h,sig:r.sig,sharp:r.sharp,mean:r.mean,dup:false,pick:false,man:false,key},extra||{});
   await jrBlobPut(id,r.big);await jrBlobPut(id+":t",r.thumb);await jrPut(it);jrItems.push(it);return {item:it}}
 async function saveMoment(){if(recCur){toast("קודם עוצרים את ההקלטה");return}
   const txt=$("#mo-txt").value.trim();if(!txt&&!mo.voice&&!mo.files.length&&!mo.mood){toast("עוד אין מה לשמור");return}
@@ -1755,7 +1774,7 @@ async function jrImport(files){if(!jrLoaded)await jrLoad;
   $("#imp-h").textContent=add?"התמונות ביומן ✓":"לא נוספו תמונות";
   $("#imp-s").textContent=add+" תמונות נוספו"+(had?" · "+had+" כבר היו ביומן":"")+(out?" · "+out+" מחוץ לימי הטיול":"")+(bad?" · "+bad+" לא נקראו":"");
   $("#imp-res").innerHTML=lines?'<ul style="margin:0;padding-inline-start:20px;display:grid;gap:6px">'+lines+'</ul>':"";$("#imp-res").hidden=!lines;$("#imp-ok").hidden=false;
-  const ds=Object.keys(days).map(Number);if(ds.length)jDay=ds.includes(curDay())?curDay():ds[0];renderCurrent();if(add)setTimeout(faceRun,300)}
+  const ds=Object.keys(days).map(Number);if(ds.length)jDay=ds.includes(curDay())?curDay():ds[0];renderCurrent();if(!$("#sum").hidden){sumAuto=null;renderSum()}if(add)setTimeout(faceRun,300)}
 $("#imp-ok").addEventListener("click",()=>{$("#imp").hidden=true;unlockIfFree();if(cur()!=="journal")location.hash="#journal"});
 
 /* ---------- the journal tab ---------- */
@@ -1795,7 +1814,7 @@ function renderJournal(){if(jDay==null)jDay=curDay();
     '<button class="btn" type="button" data-jr="share"'+(pk.length||nt.length?'':' disabled')+'>שליחת היום</button>'+
     '<button class="btn" type="button" data-jr="video" style="grid-column:1/-1"'+(ph.length?'':' disabled')+'>🎬 הסרטון כקובץ, לשליחה בוואטסאפ</button></div></div>';
   h+=whoCardHTML();
-  if(eveningDue(di))h+='<div class="card jr-due"><b>הגיע הזמן לסיכום היום</b><p class="note" style="margin:4px 0 10px">שלושה מסכים קצרים: התמונות, הטקסט ורגע היום. בסוף מקבעים את היום ורואים את הסרטון.</p><button class="btn wine" type="button" data-jr="summary">לסיכום</button></div>';
+  if(eveningDue(di))h+='<div class="card jr-due"><b>הגיע הזמן לבנות את היומן של היום</b><p class="note" style="margin:4px 0 10px">מה עשינו נבנה לבד מהתמונות: מתקנים ✓ ו-✕, מוסיפים מה שחסר. אחר כך התמונות, הטקסט ורגע היום, ובסוף הסרטון.</p><button class="btn wine" type="button" data-jr="summary">לסיכום</button></div>';
   else if(autoReady(di)&&!lk)h+='<div class="card jr-due"><b>היומן והסרטון של היום מוכנים</b><p class="note" style="margin:4px 0 10px">הם ממשיכים להתעדכן אם מוסיפים עוד תמונות או רגעים.</p><button class="btn wine" type="button" data-jr="story">▶ צפייה בסרטון</button></div>';
   const txt=dayText(di);
   h+='<div class="card"><div class="row sp"><h3>מה היה היום</h3>'+(lk?'':'<button class="btn sm" type="button" data-jr="edit">'+(jEdit?'שמירה':'עריכה')+'</button>')+'</div>'+
@@ -1882,29 +1901,43 @@ $("#pv-del").addEventListener("click",()=>{const p=pvList[pvI];if(!p||!confirm("
 
 /* ---------- evening summary: photos, text, the moment of the day ---------- */
 let sumDay=0,sumStep=0,sumVoice=null,sumDur=0;
-function openSummary(di){if(!jrLoaded){jrLoad.then(()=>openSummary(di));return}sumDay=di;sumStep=0;sumVoice=null;sumDur=0;$("#sum").hidden=false;lock();renderSum()}
+function openSummary(di){if(!jrLoaded){jrLoad.then(()=>openSummary(di));return}sumDay=di;sumStep=0;sumAuto=null;sumVoice=null;sumDur=0;$("#sum").hidden=false;lock();renderSum()}
 function closeSum(){recDiscard();$("#sum").hidden=true;unlockIfFree();renderCurrent()}
 function saveSumText(){const ta=$("#sum-ta");if(!ta)return;const o=jd(sumDay),v=ta.value.trim();o.text=v&&v!==autoText(sumDay)?v:null;setJd(sumDay,o)}
 function renderSum(){const di=sumDay,ph=dayPhotos(di).sort(byTs),pk=ph.filter(p=>p.pick).length;
   $$("#sum-dots i").forEach((x,k)=>x.classList.toggle("on",k<=sumStep));
-  $("#sum-h").textContent=["התמונות של היום","מה היה היום","הרגע של היום"][sumStep];
+  $("#sum-h").textContent=["מה עשינו היום","התמונות של היום","מה היה היום","הרגע של היום"][sumStep];
   let h="";
-  if(sumStep===0)h=ph.length?'<p class="note" style="margin:0">נבחרו <b id="sum-cnt">'+pk+'</b> מתוך '+ph.length+'. נוגעים בתמונה כדי להוסיף אותה ליומן או להוציא אותה.</p><div class="jr-grid">'+ph.map(p=>phTile(p,"data-sp")).join("")+'</div>'
+  if(sumStep===0){if(!sumAuto||sumAuto.di!==di)autoInit(di);
+    h=(ph.length||dayNotes(di).length?'<p class="note" style="margin:0">נבנה לבד מהשעה והמקום של התמונות. מתקנים בנגיעה: ✓ עשינו, ✕ לא עשינו.</p><div id="au-tip"></div>'
+      :'<p style="margin:0">עוד אין תמונות להיום. בוחרים בגלריה את כל התמונות של היום, והיומן יבנה מהן את היום.</p><button class="btn primary" type="button" data-jr="import">תמונות מהגלריה</button><p class="note" style="margin:0">'+(isIOS?"במסך הבחירה: „אפשרויות” ← „מיקום”, כדי שהמקום יגיע עם התמונות.":isAndroid?"במסך הבחירה: אם יש סמל מיקום, בוחרים „לכלול מיקום”.":"")+'</p>')+autoRowsHTML()}
+  else if(sumStep===1)h=ph.length?'<p class="note" style="margin:0">נבחרו <b id="sum-cnt">'+pk+'</b> מתוך '+ph.length+'. נוגעים בתמונה כדי להוסיף אותה ליומן או להוציא אותה.</p><div class="jr-grid">'+ph.map(p=>phTile(p,"data-sp")).join("")+'</div>'
     :'<p style="margin:0">עוד אין תמונות להיום.</p><button class="btn primary" type="button" data-jr="import">תמונות מהגלריה</button><p class="note" style="margin:0">בוחרים בגלריה את כל התמונות של היום, והיומן מסדר אותן לבד.</p>';
-  else if(sumStep===1)h='<textarea id="sum-ta">'+esc(dayText(di))+'</textarea><p class="note" style="margin:0">הטיוטה נכתבה לבד. משאירים, מתקנים או מוסיפים משפט.</p>';
+  else if(sumStep===2)h='<textarea id="sum-ta">'+esc(dayText(di))+'</textarea><p class="note" style="margin:0">הטיוטה נכתבה לבד. משאירים, מתקנים או מוסיפים משפט.</p>';
   else{const o=jd(di);h='<p style="margin:0;font-weight:700">מה היה הרגע הכי טוב היום?</p>'+
     '<div class="mo-rec"><button class="rec" type="button" id="sum-rec" aria-label="הקלטה"><span class="dot"></span></button><div><b id="sum-rec-t">'+(sumVoice?"הקלטה של "+fmtDur(sumDur):"תשובה בקול, עד 30 שניות")+'</b><span class="note">או כותבים כאן למטה. אפשר גם לדלג.</span></div><span></span></div>'+
     '<div class="field"><label for="sum-best">במילים</label><input id="sum-best" value="'+esc(o.best||"")+'" placeholder="למשל: הקפה עם הקצפת ברידסהיים" autocomplete="off"></div>'}
   $("#sum-body").innerHTML=h;jrHydrate($("#sum-body"));
-  $("#sum-nav").innerHTML=(sumStep>0?'<button class="btn" type="button" data-sn="back">חזרה</button>':'<span></span>')+(sumStep<2?'<button class="btn primary" type="button" data-sn="next">הלאה</button>':'<button class="btn wine" type="button" data-sn="lock">לקבע את היום ולראות את הסרטון</button>');
+  if(sumStep===0){autoTipHTML(di).then(t=>{const el=$("#au-tip");if(el){el.innerHTML=t;el.hidden=!t}});autoFillNames()}
+  $("#sum-nav").innerHTML=(sumStep>0?'<button class="btn" type="button" data-sn="back">חזרה</button>':'<span></span>')+(sumStep<3?'<button class="btn primary" type="button" data-sn="next">הלאה</button>':'<button class="btn wine" type="button" data-sn="lock">לקבע את היום ולראות את הסרטון</button>');
   const rb=$("#sum-rec");if(rb)rb.addEventListener("click",()=>recToggle(30,(s,on)=>{rb.classList.toggle("on",on);if(on)$("#sum-rec-t").textContent="מקליט… "+fmtDur(s)},(b,dur)=>{sumVoice=b;sumDur=dur;$("#sum-rec-t").textContent="הקלטה של "+fmtDur(dur)+" ✓"}))}
-$("#sum-close").addEventListener("click",()=>{if(sumStep===1)saveSumText();closeSum()});
-$("#sum-body").addEventListener("click",e=>{const t=e.target.closest("[data-sp]");if(!t)return;const p=jrItems.find(i=>i.id===t.getAttribute("data-sp"));if(!p)return;
+$("#sum-close").addEventListener("click",async()=>{if(sumStep===2)saveSumText();if(sumStep===0&&sumAuto&&sumAuto.touched)await autoApply();sumAuto=null;closeSum()});
+$("#sum-body").addEventListener("click",e=>{const s=sumAuto;
+  const ab=e.target.closest("[data-au]");if(ab&&s){const id=ab.getAttribute("data-au"),v=ab.getAttribute("data-v");s.choice[id]=s.choice[id]===v?null:v;s.touched=1;renderSum();return}
+  const an=e.target.closest("[data-an]");if(an&&s){const n=s.news[+an.getAttribute("data-an")];n.add=!n.add;s.touched=1;renderSum();return}
+  const mx=e.target.closest("[data-mx]");if(mx&&s){s.manual.splice(+mx.getAttribute("data-mx"),1);renderSum();return}
+  if(e.target.closest("[data-au-add]")&&s){s.manual.push({t:berlin().hm,h:""});s.touched=1;renderSum();const ins=$$("[data-mh]");if(ins.length)ins[ins.length-1].focus();return}
+  if(e.target.closest("[data-au-geo]")){trailPoint(true);toast("אחרי האישור, האפליקציה תזכור איפה הייתם כשהיא פתוחה");return}
+  const t=e.target.closest("[data-sp]");if(!t)return;const p=jrItems.find(i=>i.id===t.getAttribute("data-sp"));if(!p)return;
   p.pick=!p.pick;p.man=true;jrPut(p).catch(()=>{});t.classList.toggle("on",p.pick);t.classList.toggle("off",!p.pick);t.querySelector(".ck").textContent=p.pick?"✓":"";const c=$("#sum-cnt");if(c)c.textContent=dayPhotos(sumDay).filter(x=>x.pick).length});
+$("#sum-body").addEventListener("input",e=>{const s=sumAuto;if(!s)return;const t=e.target;
+  if(t.hasAttribute("data-nn")){const n=s.news[+t.getAttribute("data-nn")];n.name=t.value;n.typed=true;s.touched=1}
+  else if(t.hasAttribute("data-mh"))s.manual[+t.getAttribute("data-mh")].h=t.value;
+  else if(t.hasAttribute("data-mt"))s.manual[+t.getAttribute("data-mt")].t=t.value});
 $("#sum-nav").addEventListener("click",async e=>{const b=e.target.closest("[data-sn]");if(!b)return;const a=b.getAttribute("data-sn");if(recCur){toast("קודם עוצרים את ההקלטה");return}
-  if(sumStep===1)saveSumText();
+  if(sumStep===2)saveSumText();
   if(a==="back"){sumStep--;renderSum();return}
-  if(a==="next"){sumStep++;renderSum();return}
+  if(a==="next"){if(sumStep===0)await autoApply();sumStep++;renderSum();return}
   const di=sumDay,o=jd(di),best=($("#sum-best")||{}).value;o.best=(best||"").trim()||null;
   if(sumVoice&&me!=null){const now=Date.now(),bp=bParts(now),id="n"+now.toString(36);const note={id,kind:"note",day:di,st:stationFor(di,bp.hm),ts:now,hm:bp.hm,by:me,text:o.best||"",mood:null,lat:null,lng:null,hasA:true,dur:sumDur,best:true};
     try{await jrBlobPut(id+":a",sumVoice);await jrPut(note);jrItems.push(note)}catch(err){}}
@@ -2214,6 +2247,103 @@ $("#vx").addEventListener("click",async e=>{const b=e.target.closest("[data-vx]"
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&VXS&&!VXS.file&&!VXS.cancel){const st=VXS;st.cancel=true;try{if(st.rec&&st.rec.state!=="inactive")st.rec.stop()}catch(e){}if(st.mus)st.mus.stop();
   vxFail("ההכנה נעצרה כי המסך נסגר או שעברתם לאפליקציה אחרת. מנסים שוב ומשאירים את המסך פתוח עד הסוף.")}});
 
+/* ---------- the automatic day: what we did, worked out from the time and place of the photos ---------- */
+function itLL(it){return (it&&(it.ll||(it.p&&PLL[it.p])))||null}
+function homeLL(){return PLL.neustadt}
+function planTs(di,t){const m=hmMin(t);return Date.parse(DAYS[di].date+"T00:00:00+01:00")+(m==null?0:m*60000)}
+const isAndroid=/Android/i.test(navigator.userAgent);
+/* the app's own trail: where the phone was while the app was open (only once location was allowed).
+   It gives a place to photos that came from the gallery without one. Kept on the phone only. */
+const trailK=ymd=>"trail:"+ymd;
+let trailLast=0;
+async function geoGranted(){try{if(navigator.permissions){const q=await navigator.permissions.query({name:"geolocation"});return q.state}}catch(e){}return "unknown"}
+async function trailPoint(force){if(!jcfg.geo||!("geolocation" in navigator))return;if(!force&&Date.now()-trailLast<4*60000)return;
+  if(!force&&(await geoGranted())!=="granted")return;
+  trailLast=Date.now();
+  try{navigator.geolocation.getCurrentPosition(pos=>{const now=Date.now(),b=bParts(now);if(dayOfYmd(b.ymd)<0)return;const k=trailK(b.ymd),a=S.get(k,[]);
+    a.push([now,+pos.coords.latitude.toFixed(5),+pos.coords.longitude.toFixed(5),Math.round(pos.coords.accuracy||0)]);S.set(k,a.slice(-400))},()=>{},{enableHighAccuracy:false,maximumAge:240000,timeout:20000})}catch(e){}}
+function trailAt(ts){if(!ts)return null;const a=S.get(trailK(bParts(ts).ymd),[]);let best=null,bd=25*60000;a.forEach(p=>{const d=Math.abs(p[0]-ts);if(d<bd&&(p[3]||0)<=1500){bd=d;best=p}});return best?[best[1],best[2]]:null}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")trailPoint()});
+setInterval(()=>{if(document.visibilityState==="visible")trailPoint()},5*60000);
+setTimeout(()=>trailPoint(),3000);
+function itemLL(x){return x.lat!=null?[x.lat,x.lng]:(x.tll||trailAt(x.ts))}
+
+/* photos and moments in time order become visits: same place, no long break */
+function dayVisits(di){const all=dayPhotos(di).map(p=>({x:p,ph:1})).concat(dayNotes(di).map(n=>({x:n,ph:0}))).sort((a,b)=>a.x.ts-b.x.ts),vs=[];
+  all.forEach(({x,ph})=>{const ll=itemLL(x),v=vs[vs.length-1];
+    const near=v&&(x.ts-v.end)<=30*60000&&(!ll||!v.ll||km(ll[0],ll[1],v.ll[0],v.ll[1])<=0.5);
+    if(!near){vs.push({start:x.ts,end:x.ts,ph:[],nt:[],ll:null,n:0})}
+    const w=vs[vs.length-1];w.end=x.ts;(ph?w.ph:w.nt).push(x);
+    if(ll){w.n++;w.ll=w.ll?[w.ll[0]+(ll[0]-w.ll[0])/w.n,w.ll[1]+(ll[1]-w.ll[1])/w.n]:ll.slice()}});
+  return vs}
+/* which plan item each visit was, which plan items have no sign, and places that were not in the plan */
+function dayAuto(di){const items=plan[di],vs=dayVisits(di),ev={},news=[];
+  vs.forEach(v=>{let it=null,how=null;
+    if(v.ll){let bs=1e9;const vm=hmMin(bParts(v.start).hm);
+      items.forEach(x=>{const c=itLL(x);if(!c)return;const d=km(v.ll[0],v.ll[1],c[0],c[1]),m=hmMin(x.t),sc=d+(m==null||vm==null?0:Math.abs(m-vm)/60*0.25);if(d<=1.2&&sc<bs){bs=sc;it=x}});
+      if(it)how="place"}
+    if(!it){const cnt={};v.ph.concat(v.nt).forEach(p=>{if(p.st)cnt[p.st]=(cnt[p.st]||0)+1});
+      const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0],x=items.find(i=>i.id===k);
+      if(x&&!(v.ll&&itLL(x))){it=x;how="time"}}
+    if(it){(ev[it.id]=ev[it.id]||[]).push({v,how});return}
+    const H=homeLL();if(v.ll&&!(H&&km(v.ll[0],v.ll[1],H[0],H[1])<0.6)&&(v.ph.length>=2||v.nt.length))news.push(v)});
+  const rows=items.map(it=>{const e=ev[it.id]||[],ph=e.reduce((a,x)=>a+x.v.ph.length,0),nt=e.reduce((a,x)=>a+x.v.nt.length,0);
+    return {it,e,ph,nt,how:e.some(x=>x.how==="place")?"place":e.length?"time":null,start:e.length?Math.min(...e.map(x=>x.v.start)):null,end:e.length?Math.max(...e.map(x=>x.v.end)):null}});
+  // what we suggest: photos there → done. A main stop with no sign → not done. A drive or a meal between two things we did → done
+  rows.forEach((r,i)=>{if(status[r.it.id]){r.sug=status[r.it.id];r.src="set";return}
+    if(r.e.length){r.sug="done";r.src=r.how;return}
+    if(isMainStop(r.it)){r.sug="skip";r.src="none";return}
+    const before=rows.slice(0,i).some(x=>x.e.length||status[x.it.id]==="done"),after=rows.slice(i+1).some(x=>x.e.length||status[x.it.id]==="done");
+    if(before&&after){r.sug="done";r.src="between"}else{r.sug=null;r.src="none"}});
+  return {rows,news,vs}}
+
+/* names for new places: OpenStreetMap (Nominatim), at most one question a second, remembered on the phone */
+const geoNames=S.get("geo:names",{});
+let geoQ=Promise.resolve();
+function placeName(ll){const k=ll[0].toFixed(3)+","+ll[1].toFixed(3);if(geoNames[k])return Promise.resolve(geoNames[k]);
+  geoQ=geoQ.then(async()=>{if(geoNames[k])return geoNames[k];
+    try{const r=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=he,en&lat="+ll[0]+"&lon="+ll[1]);if(!r.ok)throw 0;const j=await r.json(),a=j.address||{};
+      const town=a.town||a.city||a.village||a.municipality||"";
+      const n=j.name||a.tourism||a.attraction||a.historic||a.leisure||a.amenity||a.shop||(a.road?a.road+(town?", "+town:""):town);
+      if(n){geoNames[k]=n;S.set("geo:names",geoNames)}return n||""}catch(e){return ""}
+    finally{await new Promise(r=>setTimeout(r,1100))}});
+  return geoQ}
+
+/* the first screen of the evening summary: "what we did today" */
+let sumAuto=null;
+function autoInit(di){const A=dayAuto(di);sumAuto={di,choice:{},news:A.news.map((v,k)=>({k,v,name:"",typed:false,add:true})),manual:[],A};
+  A.rows.forEach(r=>{sumAuto.choice[r.it.id]=r.sug||null});return sumAuto}
+const span=(a,b)=>{const x=bParts(a).hm,y=bParts(b).hm;return x===y?x:x+"–"+y};
+function autoRowsHTML(){const s=sumAuto,A=s.A,key=r=>r.start||planTs(s.di,r.it.t),rows=A.rows.slice().sort((a,b)=>key(a)-key(b));
+  const src={place:"לפי מקום הצילום",time:"לפי שעת הצילום",between:"משוער, בין דברים שעשינו",set:"סומן במסלול",none:"לא נמצאו תמונות"};
+  let h='<div class="au-list">'+rows.map(r=>{const c=s.choice[r.it.id],t=r.start?span(r.start,r.end):(r.it.t||"");
+    const meta=(r.ph?(r.ph===1?"תמונה אחת":r.ph+" תמונות"):"")+(r.nt?(r.ph?" · ":"")+(r.nt===1?"רגע אחד":r.nt+" רגעים"):"")+((r.ph||r.nt)?" · ":"")+src[r.src];
+    return '<div class="au'+(c==="done"?" ok":c==="skip"?" no":"")+'"><div class="au-t"><span class="num">'+esc(t)+'</span><b>'+esc(r.it.h)+'</b><span class="note">'+esc(meta)+'</span></div>'+
+      '<div class="au-b"><button type="button" data-au="'+r.it.id+'" data-v="done" aria-pressed="'+(c==="done")+'" aria-label="עשינו">✓</button><button type="button" data-au="'+r.it.id+'" data-v="skip" aria-pressed="'+(c==="skip")+'" aria-label="לא עשינו">✕</button></div></div>'}).join("")+'</div>';
+  if(s.news.length)h+='<h4 class="au-h">לא היה בתוכנית</h4><div class="au-list">'+s.news.map(n=>'<div class="au new'+(n.add?" ok":"")+'"><div class="au-t"><span class="num">'+esc(span(n.v.start,n.v.end))+'</span><input type="text" data-nn="'+n.k+'" value="'+esc(n.name)+'" placeholder="'+esc(n.name?"":"מחפש את שם המקום…")+'" aria-label="שם הפעילות"><span class="note">'+(n.v.ph.length===1?'תמונה אחת':n.v.ph.length+' תמונות')+(n.v.nt.length?' · '+(n.v.nt.length===1?'רגע אחד':n.v.nt.length+' רגעים'):'')+'</span></div>'+
+    '<div class="au-b"><button type="button" data-an="'+n.k+'" aria-pressed="'+n.add+'" aria-label="להוסיף ליומן">'+(n.add?"✓":"+")+'</button></div></div>').join("")+'</div>';
+  if(s.manual.length)h+='<div class="au-list">'+s.manual.map((m,k)=>'<div class="au new ok"><div class="au-t" style="grid-template-columns:6em 1fr;align-items:center;gap:6px"><input type="time" data-mt="'+k+'" value="'+esc(m.t)+'" aria-label="שעה"><input type="text" data-mh="'+k+'" value="'+esc(m.h)+'" placeholder="מה עשינו" aria-label="מה עשינו"></div><div class="au-b"><button type="button" data-mx="'+k+'" aria-label="הסרה">✕</button></div></div>').join("")+'</div>';
+  h+='<button class="btn sm" type="button" data-au-add>+ עוד משהו שעשינו ולא צולם</button>';
+  return h}
+async function autoTipHTML(di){const ph=dayPhotos(di);if(!ph.length)return "";const no=ph.filter(p=>p.lat==null).length,miss=ph.filter(p=>!itemLL(p)).length;
+  if(no<Math.max(2,ph.length/2))return "";
+  const how=isIOS?"באייפון: במסך בחירת התמונות לוחצים „אפשרויות” ומדליקים „מיקום”.":isAndroid?"באנדרואיד: במסך בחירת התמונות לוחצים על סמל המיקום ובוחרים „לכלול מיקום” (בטלפונים שכבר קיבלו את האפשרות).":"";
+  const st=await geoGranted();
+  return '<div class="au-tip"><p style="margin:0"><b>'+no+' מתוך '+ph.length+' תמונות הגיעו בלי מיקום</b>, אז חלק מהשיוך נעשה לפי השעה.'+(how?' '+how:'')+
+    (miss<no?' לחלק מהן היומן השלים מיקום מהזמנים שהאפליקציה הייתה פתוחה.':'')+'</p>'+
+    (st!=="granted"&&jcfg.geo?'<button class="btn sm" type="button" data-au-geo>לאפשר לאפליקציה לזכור איפה היינו</button>':'')+'</div>'}
+function autoFillNames(){const s=sumAuto;if(!s)return;s.news.forEach(n=>{if(n.name||n.typed||!n.v.ll)return;placeName(n.v.ll).then(nm=>{if(sumAuto!==s||n.typed)return;n.name=nm||("עצירה ב-"+bParts(n.v.start).hm);const el=$('[data-nn="'+n.k+'"]');if(el&&!el.value)el.value=n.name})})}
+/* saving what was chosen: done / not done on the plan, new things added to the day's plan (with their photos) */
+async function autoApply(){const s=sumAuto;if(!s)return;const di=s.di,ch=[];
+  Object.keys(s.choice).forEach(id=>{const v=s.choice[id];if(v)status[id]=v;else delete status[id]});
+  const addItem=(t,h,ll,auto)=>{const it={id:"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,h,d:auto?"נוסף לבד מהתמונות":"",p:null,f:null,auto:auto?1:0};if(ll)it.ll=[+ll[0].toFixed(5),+ll[1].toFixed(5)];
+    const m=hmMin(t),arr=plan[di];let at=arr.length;if(m!=null){const k=arr.findIndex(x=>hmMin(x.t)!=null&&hmMin(x.t)>m);if(k>=0)at=k}arr.splice(at,0,it);status[it.id]="done";return it};
+  s.news.filter(n=>n.add).forEach(n=>{const it=addItem(bParts(n.v.start).hm,(n.name||"").trim()||("עצירה ב-"+bParts(n.v.start).hm),n.v.ll,true);
+    n.v.ph.concat(n.v.nt).forEach(x=>{x.st=it.id;ch.push(x)})});
+  s.manual.filter(m=>(m.h||"").trim()).forEach(m=>addItem(m.t||"",m.h.trim(),null,false));
+  savePlan();saveStatus();const o=jd(di);o.auto=Date.now();setJd(di,o);if(ch.length)await jrPutMany(ch).catch(()=>{});
+  sumAuto=null}
+
 /* ---------- sending the day, and a backup file of the whole journal ---------- */
 const jShare={};
 async function shareDay(di,btn){const text=dayLabel(di)+" · "+DAYS[di].title+"\n\n"+dayText(di);
@@ -2242,7 +2372,7 @@ async function exportJournal(btn){
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("#vx").hidden)vxClose();else if(!$("#story").hidden)stClose();else if(!$("#pv").hidden)closePv();else if(!$("#sum").hidden)closeSum();else if(!$("#mo").hidden)closeMo()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&ST&&!ST.paused&&!ST.ended)stToggle()});
 loadWx();
-window.__jr={items:()=>jrItems,stName,jd,ST:()=>ST,exp:()=>jExport,render:()=>renderCurrent(),plan:storyPlan,faceMatch,fref:()=>fref,saveFref,VX:()=>VXS,faceRun,put:p=>jrPut(p),who:()=>whoCur&&whoCur.m.map(x=>x.f.tag),planDay:di=>plan[di].map(it=>({id:it.id,t:it.t,h:it.h,main:isMainStop(it)})),faceBusy:()=>faceBusy};
+window.__jr={auto:dayAuto,autoApply,sumAuto:()=>sumAuto,status:()=>status,planOf:di=>plan[di],trailAt,autoText,items:()=>jrItems,stName,jd,ST:()=>ST,exp:()=>jExport,render:()=>renderCurrent(),plan:storyPlan,faceMatch,fref:()=>fref,saveFref,VX:()=>VXS,faceRun,put:p=>jrPut(p),who:()=>whoCur&&whoCur.m.map(x=>x.f.tag),planDay:di=>plan[di].map(it=>({id:it.id,t:it.t,h:it.h,main:isMainStop(it)})),faceBusy:()=>faceBusy};
 
 /* ---------- details of every stop in the plan, and coming back to the same place ---------- */
 const VIEW_BACK={today:"חזרה למסך היום",plan:"חזרה למסלול",journal:"חזרה ליומן",places:"חזרה למקומות",food:"חזרה לאוכל",stay:"חזרה להזמנות",tools:"חזרה לכלים"};
@@ -2326,7 +2456,9 @@ const PUSH_REM=[
   {id:"checkin",at:"2026-12-12T14:10:00Z",title:"הצ׳ק-אין לטיסה הביתה פתוח",body:"מחר ב-14:10. בוחרים ארבעה מושבים צמודים באפליקציה של לופטהנזה. מי שקנה יין מוסיף מזוודה ב-Manage booking.",url:"#stay"},
   {id:"leave",at:"2026-12-13T07:30:00Z",title:"בעוד חצי שעה יוצאים לשדה",body:"יציאה מהדירה ב-09:00, הצ׳ק-אאוט עד 11:00. {LH694}",url:"#today"},
   {id:"fuel",at:"2026-12-13T09:00:00Z",title:"תדלוק והחזרת הרכב",body:"מחזירים ל-Europcar עם מיכל מלא עד 12:00. איחור של יותר מ-29 דקות עולה יום נוסף.",url:"#today"},
-  {id:"terminal",at:"2026-12-13T09:50:00Z",title:"לטרמינל 1: צ׳ק-אין ובידוק",body:"{LH694}",url:"#today"}];
+  {id:"terminal",at:"2026-12-13T09:50:00Z",title:"לטרמינל 1: צ׳ק-אין ובידוק",body:"{LH694}",url:"#today"},
+  {id:"eve-sat",at:"2026-12-12T20:00:00Z",title:"היומן של היום מחכה",body:"בוחרים את התמונות של היום, והיומן נבנה לבד: מה עשינו, מה נוסף ומה דילגנו. שתי דקות.",url:"#journal"},
+  {id:"eve-sun",at:"2026-12-13T19:45:00Z",title:"היומן של היום האחרון",body:"בוחרים את התמונות של היום, מקבעים, ויש סרטון של הטיול.",url:"#journal"}];
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const b64uBytes=s=>{s=String(s).replace(/-/g,"+").replace(/_/g,"/");const b=atob(s+"===".slice((s.length+3)%4));return Uint8Array.from(b,c=>c.charCodeAt(0))};
 const bytesB64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
